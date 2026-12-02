@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typer MŚ PDC 2027</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #1a2338;
+      --border: #27334d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-dark: #059669;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .brand span.badge {
+      background: var(--gold);
+      color: #000;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 10px; color: #fff; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+
+    button {
+      background: var(--green);
+      color: #04130d;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--green-dark); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { border-color: var(--green); }
+    button.danger { background: var(--red); color: #fff; }
+    button.gold { background: var(--gold); color: #000; }
+
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--green); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .tab-btn.active {
+      background: var(--green);
+      color: #04130d;
+      border-color: var(--green);
+    }
+
+    .auth-box { max-width: 420px; margin: 48px auto; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+
+    .session-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .match-row {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr 1.3fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border: 1px solid transparent;
+    }
+    .match-row.locked { opacity: 0.85; border-color: #334155; }
+    .players-title { font-weight: 700; font-size: 0.96rem; }
+    .match-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-open { background: rgba(16,185,129,0.18); color: var(--green); }
+    .pill-locked { background: rgba(245,158,11,0.18); color: var(--gold); }
+    .pill-done { background: rgba(59,130,246,0.2); color: #60a5fa; }
+    .pts-badge {
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(16,185,129,0.2);
+      color: var(--green);
+      text-align: center;
+      min-width: 78px;
+      font-size: 0.85rem;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #065f46;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      z-index: 100;
+      display: none;
+    }
+    .alert-err {
+      background: rgba(239,68,68,0.18);
+      border: 1px solid var(--red);
+      color: #fca5a5;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+    @media (max-width: 820px) {
+      .match-row { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">🎯 Typer MŚ PDC 2027 <span class="badge">LIVE</span></div>
+    <div class="user-bar" id="userBar" style="display:none;">
+      <span id="currentUserLabel"></span>
+      <button class="secondary" onclick="logout()">Wyloguj</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- BŁĄD KONFIGURACJI -->
+  <div id="configWarning" class="alert-err" style="display:none;">
+    ⚠️ <strong>Brak konfiguracji Supabase:</strong> Otwórz plik <code>index.html</code> i wklej swój <code>SUPABASE_URL</code> oraz <code>SUPABASE_ANON_KEY</code>.
+  </div>
+
+  <!-- LOGOWANIE / REJESTRACJA -->
+  <div id="authSection" class="card auth-box" style="display:none;">
+    <h2 id="authTitle">Logowanie do Typera</h2>
+    <p class="muted" style="margin-bottom:14px;">Wpisz swój nick i hasło. Możesz logować się z dowolnego urządzenia i zmieniać typy do startu każdego meczu.</p>
+    <div id="authError" class="alert-err" style="display:none;"></div>
+    <div class="form-group">
+      <label>Twój Nick (login)</label>
+      <input type="text" id="authNick" placeholder="np. Kowal180" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label>Hasło (min. 6 znaków)</label>
+      <input type="password" id="authPass" placeholder="••••••" autocomplete="current-password" />
+    </div>
+    <button style="width:100%; margin-bottom:10px;" id="authSubmitBtn" onclick="handleAuth()">Zaloguj się</button>
+    <button class="secondary" style="width:100%;" id="authToggleBtn" onclick="toggleAuthMode()">Nie masz konta? Załóż konto</button>
+  </div>
+
+  <!-- GŁÓWNA APLIKACJA -->
+  <div id="appSection" style="display:none;">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="picks" onclick="switchTab('picks')">🎯 Moje Typy</button>
+      <button class="tab-btn" data-tab="table" onclick="switchTab('table')">🏆 Tabela</button>
+      <button class="tab-btn" data-tab="others" onclick="switchTab('others')">👀 Typy Graczy</button>
+      <button class="tab-btn" data-tab="rules" onclick="switchTab('rules')">📋 Punktacja</button>
+      <button class="tab-btn" id="adminTabBtn" data-tab="admin" style="display:none;" onclick="switchTab('admin')">⚙️ Panel Admina</button>
+    </div>
+
+    <!-- ZAKŁADKA 1: MOJE TYPY -->
+    <div id="tab-picks">
+      <!-- TYP NA MISTRZA ŚWIATA -->
+      <div class="card">
+        <div class="session-header" style="margin-bottom:10px;">
+          <div>
+            <h2>🏆 Typ długoterminowy: Zwycięzca całych MŚ PDC 2027</h2>
+            <p class="muted">Punkty za trafienie Mistrza Świata przypisane do zawodnika (doliczane po finale).</p>
+          </div>
+          <span id="outrightStatusBadge" class="pill pill-open">Otwarte</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div style="flex:1; min-width:240px;">
+            <select id="championSelect"></select>
+          </div>
+          <button id="saveChampionBtn" onclick="saveChampionPick()">Zapisz typ na Mistrza</button>
+        </div>
+      </div>
+
+      <!-- FILTRY MECZÓW -->
+      <div class="card" style="padding:12px 18px;">
+        <div class="grid-3">
+          <div>
+            <label class="muted">Runda</label>
+            <select id="filterRound" onchange="renderMatches()"></select>
+          </div>
+          <div>
+            <label class="muted">Dzień i sesja</label>
+            <select id="filterSession" onchange="renderMatches()"></select>
+          </div>
+          <div>
+            <label class="muted">Status</label>
+            <select id="filterStatus" onchange="renderMatches()">
+              <option value="ALL">Wszystkie mecze</option>
+              <option value="OPEN">Tylko otwarte do typowania</option>
+              <option value="DONE">Zakończone (z wynikiem)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="matchesContainer"></div>
+    </div>
+
+    <!-- ZAKŁADKA 2: TABELA -->
+    <div id="tab-table" style="display:none;">
+      <div class="card">
+        <div class="session-header">
+          <div>
+            <h2>🏆 Klasyfikacja Generalna</h2>
+            <p class="muted">Aktualizowana automatycznie po wpisaniu wyników przez Admina.</p>
+          </div>
+          <button class="secondary" onclick="loadAllData()">Odśwież tabelę</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Gracz</th>
+                <th>Typ na Mistrza</th>
+                <th class="num">Pkt Wyniki</th>
+                <th class="num">Pkt 180s</th>
+                <th class="num">Pkt Mistrz</th>
+                <th class="num">DW</th>
+                <th class="num">SUMA PKT</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZAKŁADKA 3: TYPY GRACZY -->
+    <div id="tab-others" style="display:none;">
+      <div class="card">
+        <h2>👀 Podgląd typów innych graczy</h2>
+        <p class="muted" style="margin-bottom:12px;">Typy innych uczestników odblokowują się automatycznie w momencie startu lub zablokowania meczu przez Admina.</p>
+        <div class="form-group">
+          <label>Wybierz mecz do podglądu</label>
+          <select id="inspectMatchSelect" onchange="renderMatchInspection()"></select>
+        </div>
+        <div id="inspectMatchResult"></div>
+      </div>
+    </div>
+
+    <!-- ZAKŁADKA 4: PUNKTACJA -->
+    <div id="tab-rules" style="display:none;">
+      <div class="card">
+        <h2>📋 Zasady Punktacji</h2>
+        <ul style="padding-left:20px; display:grid; gap:8px; margin-top:10px;">
+          <li><strong>Dokładny wynik setowy meczu:</strong> <strong>+3 pkt</strong> (np. wytypowane <code>3:0</code> i wynik <code>3:0</code>, albo <code>3:2</code> i wynik <code>3:2</code>).</li>
+          <li><strong>Trafiony zwycięzca meczu (inny wynik setowy):</strong> <strong>+1 pkt</strong> (np. wytypowane <code>3:1</code>, a mecz kończy się <code>3:0</code>).</li>
+          <li><strong>Więcej rzuconych 180-tek (zawodnik):</strong> <strong>+2 pkt</strong> za trafienie, który z graczy rzuci więcej maxów.</li>
+          <li><strong>Więcej rzuconych 180-tek (remis):</strong> <strong>+4 pkt</strong> za trafienie remisu w liczbie 180-tek.</li>
+          <li><strong>Zwycięzca całych MŚ PDC 2027 (wybór przed startem):</strong>
+            <div id="championRulesList" class="muted" style="margin-top:6px;"></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ZAKŁADKA 5: PANEL ADMINA -->
+    <div id="tab-admin" style="display:none;">
+      <div class="card">
+        <h2>⚙️ Ustawienia Turnieju i Mistrz Świata</h2>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="muted">Typowanie Mistrza Świata (blokada przed startem MŚ)</label>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <button id="toggleOutrightBtn" onclick="adminToggleOutright()"></button>
+            </div>
+          </div>
+          <div>
+            <label class="muted">Oficjalny Mistrz Świata PDC 2027 (ustaw po finale)</label>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <select id="adminOfficialChampion"></select>
+              <button onclick="adminSaveChampion()">Zapisz</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔒 Masowa blokada sesji</h2>
+        <p class="muted" style="margin-bottom:10px;">Zablokuj lub odblokuj wszystkie mecze wybranej sesji jednym kliknięciem.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:250px;">
+            <select id="adminSessionSelect"></select>
+          </div>
+          <button class="gold" onclick="adminLockSession(true)">Zablokuj całą sesję</button>
+          <button class="secondary" onclick="adminLockSession(false)">Odblokuj sesję</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>➕ Dodaj kolejny mecz / następną rundę drabinki</h2>
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label class="muted">Runda</label>
+            <input type="text" id="newRound" value="2. Runda" />
+          </div>
+          <div>
+            <label class="muted">Data (opis)</label>
+            <input type="text" id="newDate" placeholder="np. 20 grudnia (niedziela)" />
+          </div>
+          <div>
+            <label class="muted">Sesja</label>
+            <input type="text" id="newSession" placeholder="np. Sesja wieczorna (od 20:00)" />
+          </div>
+          <div>
+            <label class="muted">Data i godzina startu (automatyczna blokada)</label>
+            <input type="datetime-local" id="newStartTime" />
+          </div>
+          <div>
+            <label class="muted">Zawodnik 1</label>
+            <input type="text" id="newP1" placeholder="np. (1) Luke Littler" />
+          </div>
+          <div>
+            <label class="muted">Zawodnik 2</label>
+            <input type="text" id="newP2" placeholder="np. Joe Cullen" />
+          </div>
+          <div>
+            <label class="muted">Format setowy</label>
+            <select id="newBestOf">
+              <option value="5">Best of 5 (do 3 setów – 1/2 Runda)</option>
+              <option value="7">Best of 7 (do 4 setów – 3/4 Runda)</option>
+              <option value="9">Best of 9 (do 5 setów – Ćwierćfinał)</option>
+              <option value="11">Best of 11 (do 6 setów – Półfinał)</option>
+              <option value="13">Best of 13 (do 7 setów – Finał)</option>
+            </select>
+          </div>
+        </div>
+        <button style="margin-top:12px;" onclick="adminAddMatch()">Dodaj mecz do terminarza</button>
+      </div>
+
+      <div class="card">
+        <h2>📝 Wpisywanie wyników meczów</h2>
+        <div class="form-group" style="max-width:360px;">
+          <label>Filtruj sesję</label>
+          <select id="adminFilterSession" onchange="renderAdminMatches()"></select>
+        </div>
+        <div id="adminMatchesContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // =========================================================
+  // WKLEJ PONIŻEJ SWOJE DANE Z SUPABASE (Project Settings -> API)
+  // =========================================================
+  const SUPABASE_URL = 'https://xbpfgjdzgiqpjdcqmhow.supabase.co/rest/v1/';
+  const SUPABASE_ANON_KEY = 'sb_publishable_A3SBEH2sBRkHtLRZ14p-rQ_iFXVDP5l';
+
+  const CHAMPION_OPTIONS = [
+    { name: 'Luke Littler', pts: 10 },
+    { name: 'Luke Humphries', pts: 13 },
+    { name: 'Gerwyn Price', pts: 15 },
+    { name: 'Gian van Veen', pts: 16 },
+    { name: 'Michael van Gerwen', pts: 16 },
+    { name: 'Kevin Doets', pts: 20 },
+    { name: 'Nathan Aspinall', pts: 25 },
+    { name: 'Jonny Clayton', pts: 25 },
+    { name: 'Wessel Nijman', pts: 30 },
+    { name: 'Ross Smith', pts: 40 },
+    { name: 'James Wade', pts: 40 },
+    { name: 'Gary Anderson', pts: 40 },
+    { name: 'Martin Schindler', pts: 40 },
+    { name: 'Josh Rock', pts: 50 },
+    { name: 'Stephen Bunting', pts: 50 }
+  ];
+  const CHAMPION_MAP = Object.fromEntries(CHAMPION_OPTIONS.map(c => [c.name, c.pts]));
+
+  let sb = null;
+  let isRegisterMode = false;
+  let currentUser = null;
+  let currentProfile = null;
+  let allProfiles = [];
+  let allMatches = [];
+  let allPredictions = [];
+  let settings = { outright_locked: false, official_champion: null };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+
+  function nickToEmail(nick) {
+    const slug = nick.trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/ł/g, 'l')
+      .replace(/[^a-z0-9]/g, '_');
+    return `${slug}@typer.local`;
+  }
+
+  function isMatchLocked(m) {
+    return m.is_locked || new Date() >= new Date(m.start_time);
+  }
+
+  function getScoreOptions(bestOf) {
+    const win = Math.ceil(bestOf / 2);
+    const list = [];
+    for (let i = 0; i < win; i++) list.push(`${win}:${i}`);
+    for (let i = win - 1; i >= 0; i--) list.push(`${i}:${win}`);
+    return list;
+  }
+
+  function calcMatchPoints(pred, match) {
+    if (!pred || !match.actual_score) return { scorePts: 0, pts180: 0, exact: false };
+    let scorePts = 0;
+    let exact = false;
+    if (pred.pred_score) {
+      if (pred.pred_score === match.actual_score) {
+        scorePts = 3;
+        exact = true;
+      } else {
+        const [p1, p2] = pred.pred_score.split(':').map(Number);
+        const [a1, a2] = match.actual_score.split(':').map(Number);
+        if (Math.sign(p1 - p2) === Math.sign(a1 - a2)) {
+          scorePts = 1;
+        }
+      }
+    }
+    let pts180 = 0;
+    if (pred.pred_180 && match.actual_180 && pred.pred_180 === match.actual_180) {
+      pts180 = match.actual_180 === 'DRAW' ? 4 : 2;
+    }
+    return { scorePts, pts180, exact };
+  }
+
+  async function init() {
+    if (!SUPABASE_URL.startsWith('http')) {
+      document.getElementById('configWarning').style.display = 'block';
+      return;
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Wypełnij listy Mistrza Świata
+    const champSel = document.getElementById('championSelect');
+    const adminChampSel = document.getElementById('adminOfficialChampion');
+    champSel.innerHTML = '<option value="">-- Wybierz Mistrza Świata PDC 2027 --</option>' +
+      CHAMPION_OPTIONS.map(c => `<option value="${c.name}">${c.name} (${c.pts} pkt)</option>`).join('');
+    adminChampSel.innerHTML = '<option value="">-- Brak (turniej trwa) --</option>' +
+      CHAMPION_OPTIONS.map(c => `<option value="${c.name}">${c.name} (${c.pts} pkt)</option>`).join('');
+    document.getElementById('championRulesList').textContent =
+      CHAMPION_OPTIONS.map(c => `${c.name}: ${c.pts} pkt`).join(' • ');
+
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      await enterApp();
+    } else {
+      document.getElementById('authSection').style.display = 'block';
+    }
+  }
+
+  function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    document.getElementById('authTitle').textContent = isRegisterMode ? 'Rejestracja nowego gracza' : 'Logowanie do Typera';
+    document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Utwórz konto i wejdź' : 'Zaloguj się';
+    document.getElementById('authToggleBtn').textContent = isRegisterMode ? 'Masz już konto? Zaloguj się' : 'Nie masz konta? Załóż konto';
+    document.getElementById('authError').style.display = 'none';
+  }
+
+  async function handleAuth() {
+    const nick = document.getElementById('authNick').value.trim();
+    const password = document.getElementById('authPass').value;
+    const errBox = document.getElementById('authError');
+    errBox.style.display = 'none';
+
+    if (nick.length < 2 || password.length < 6) {
+      errBox.textContent = 'Podaj nick (min. 2 znaki) oraz hasło (min. 6 znaków).';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const email = nickToEmail(nick);
+    let res;
+    if (isRegisterMode) {
+      res = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { username: nick } }
+      });
+    } else {
+      res = await sb.auth.signInWithPassword({ email, password });
+    }
+
+    if (res.error) {
+      errBox.textContent = isRegisterMode
+        ? 'Nie udało się założyć konta (nick może być już zajęty).'
+        : 'Błędny nick lub hasło.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    currentUser = res.data.user;
+    document.getElementById('authSection').style.display = 'none';
+    await enterApp();
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  async function enterApp() {
+    document.getElementById('appSection').style.display = 'block';
+    document.getElementById('userBar').style.display = 'flex';
+    await loadAllData();
+  }
+
+  async function loadAllData() {
+    const [profRes, setRes, matchRes, predRes] = await Promise.all([
+      sb.from('profiles').select('*').order('username'),
+      sb.from('tournament_settings').select('*').eq('id', 1).single(),
+      sb.from('matches').select('*').order('start_time').order('id'),
+      sb.from('predictions').select('*')
+    ]);
+
+    allProfiles = profRes.data || [];
+    settings = setRes.data || { outright_locked: false, official_champion: null };
+    allMatches = matchRes.data || [];
+    allPredictions = predRes.data || [];
+
+    currentProfile = allProfiles.find(p => p.id === currentUser.id) || { username: 'Gracz', is_admin: false };
+    document.getElementById('currentUserLabel').textContent =
+      `👤 ${currentProfile.username}` + (currentProfile.is_admin ? ' (Admin)' : '');
+
+    if (currentProfile.is_admin) {
+      document.getElementById('adminTabBtn').style.display = 'inline-block';
+    }
+
+    // Ustawienie Mistrza Świata
+    document.getElementById('championSelect').value = currentProfile.champion_pick || '';
+    document.getElementById('championSelect').disabled = settings.outright_locked;
+    document.getElementById('saveChampionBtn').disabled = settings.outright_locked;
+    const badge = document.getElementById('outrightStatusBadge');
+    badge.textContent = settings.outright_locked ? 'Zablokowane' : 'Otwarte';
+    badge.className = 'pill ' + (settings.outright_locked ? 'pill-locked' : 'pill-open');
+
+    populateFilters();
+    renderMatches();
+    renderLeaderboard();
+    populateInspectionSelect();
+    if (currentProfile.is_admin) renderAdminPanel();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    ['picks', 'table', 'others', 'rules', 'admin'].forEach(t => {
+      const el = document.getElementById('tab-' + t);
+      if (el) el.style.display = (t === tab) ? 'block' : 'none';
+    });
+    if (tab === 'table') renderLeaderboard();
+    if (tab === 'others') renderMatchInspection();
+  }
+
+  async function saveChampionPick() {
+    const val = document.getElementById('championSelect').value || null;
+    const { error } = await sb.from('profiles').update({ champion_pick: val }).eq('id', currentUser.id);
+    if (error) return showToast('❌ Typowanie Mistrza jest już zablokowane!');
+    currentProfile.champion_pick = val;
+    showToast('✅ Zapisano typ na Mistrza Świata!');
+    renderLeaderboard();
+  }
+
+  function populateFilters() {
+    const rounds = ['ALL', ...new Set(allMatches.map(m => m.round_name))];
+    const sessions = ['ALL', ...new Set(allMatches.map(m => `${m.session_date} | ${m.session_name}`))];
+
+    const rSel = document.getElementById('filterRound');
+    const prevR = rSel.value || 'ALL';
+    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r === 'ALL' ? 'Wszystkie rundy' : r}</option>`).join('');
+    rSel.value = rounds.includes(prevR) ? prevR : 'ALL';
+
+    const sSel = document.getElementById('filterSession');
+    const prevS = sSel.value || 'ALL';
+    sSel.innerHTML = sessions.map(s => `<option value="${s}">${s === 'ALL' ? 'Wszystkie sesje' : s}</option>`).join('');
+    sSel.value = sessions.includes(prevS) ? prevS : 'ALL';
+  }
+
+  function renderMatches() {
+    const fRound = document.getElementById('filterRound').value;
+    const fSession = document.getElementById('filterSession').value;
+    const fStatus = document.getElementById('filterStatus').value;
+
+    const myPredMap = Object.fromEntries(
+      allPredictions.filter(p => p.user_id === currentUser.id).map(p => [p.match_id, p])
+    );
+
+    const filtered = allMatches.filter(m => {
+      if (fRound !== 'ALL' && m.round_name !== fRound) return false;
+      if (fSession !== 'ALL' && `${m.session_date} | ${m.session_name}` !== fSession) return false;
+      if (fStatus === 'OPEN' && isMatchLocked(m)) return false;
+      if (fStatus === 'DONE' && !m.actual_score) return false;
+      return true;
+    });
+
+    // Grupowanie po sesji
+    const groups = {};
+    filtered.forEach(m => {
+      const key = `${m.round_name} • ${m.session_date} – ${m.session_name}`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(m);
+    });
+
+    const container = document.getElementById('matchesContainer');
+    if (!Object.keys(groups).length) {
+      container.innerHTML = '<div class="card"><p class="muted">Brak meczów spełniających wybrane filtry.</p></div>';
+      return;
+    }
+
+    container.innerHTML = Object.entries(groups).map(([groupTitle, matches], gIdx) => {
+      const hasOpen = matches.some(m => !isMatchLocked(m));
+      const rows = matches.map(m => {
+        const locked = isMatchLocked(m);
+        const pred = myPredMap[m.id] || {};
+        const scoreOpts = getScoreOptions(m.best_of);
+        const pts = calcMatchPoints(pred, m);
+        const totalMatchPts = pts.scorePts + pts.pts180;
+
+        let statusHtml = `<span class="pill pill-open">Otwarte</span>`;
+        if (m.actual_score) {
+          const w180 = m.actual_180 === 'P1' ? m.player1 : m.actual_180 === 'P2' ? m.player2 : (m.actual_180 === 'DRAW' ? 'Remis' : '-');
+          statusHtml = `<span class="pill pill-done">Wynik: ${m.actual_score} | 180s: ${w180}</span>`;
+        } else if (locked) {
+          statusHtml = `<span class="pill pill-locked">Zablokowane</span>`;
+        }
+
+        return `
+          <div class="match-row ${locked ? 'locked' : ''}" data-match-id="${m.id}">
+            <div>
+              <div class="players-title">${m.player1} <span class="muted">vs</span> ${m.player2}</div>
+              <div class="match-meta">Format: Best of ${m.best_of} • ${statusHtml}</div>
+            </div>
+            <div>
+              <select id="score_${m.id}" ${locked ? 'disabled' : ''} onchange="saveSinglePrediction(${m.id})">
+                <option value="">-- Wynik setowy --</option>
+                ${scoreOpts.map(s => `<option value="${s}" ${pred.pred_score === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <select id="m180_${m.id}" ${locked ? 'disabled' : ''} onchange="saveSinglePrediction(${m.id})">
+                <option value="">-- Kto więcej 180? --</option>
+                <option value="P1" ${pred.pred_180 === 'P1' ? 'selected' : ''}>180s: ${m.player1} (+2p)</option>
+                <option value="DRAW" ${pred.pred_180 === 'DRAW' ? 'selected' : ''}>180s: Remis (+4p)</option>
+                <option value="P2" ${pred.pred_180 === 'P2' ? 'selected' : ''}>180s: ${m.player2} (+2p)</option>
+              </select>
+            </div>
+            <div class="pts-badge">
+              ${m.actual_score ? `+${totalMatchPts} pkt` : (pred.pred_score || pred.pred_180 ? 'Zapisano ✓' : 'Brak typu')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="card">
+          <div class="session-header">
+            <h2>${groupTitle}</h2>
+            ${hasOpen ? `<button onclick="saveSessionBatch(${gIdx})">Zapisz całą sesję</button>` : ''}
+          </div>
+          <div id="session_group_${gIdx}">${rows}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function saveSinglePrediction(matchId) {
+    const pred_score = document.getElementById(`score_${matchId}`).value || null;
+    const pred_180 = document.getElementById(`m180_${matchId}`).value || null;
+
+    const { error } = await sb.from('predictions').upsert(
+      { user_id: currentUser.id, match_id: matchId, pred_score, pred_180, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,match_id' }
+    );
+    if (error) {
+      showToast('❌ Mecz jest już zablokowany!');
+      await loadAllData();
+      return;
+    }
+    const idx = allPredictions.findIndex(p => p.user_id === currentUser.id && p.match_id === matchId);
+    const updated = { user_id: currentUser.id, match_id: matchId, pred_score, pred_180 };
+    if (idx >= 0) allPredictions[idx] = updated; else allPredictions.push(updated);
+    showToast('✅ Typ zapisany');
+  }
+
+  async function saveSessionBatch(groupIdx) {
+    const groupEl = document.getElementById(`session_group_${groupIdx}`);
+    const rows = [...groupEl.querySelectorAll('.match-row:not(.locked)')];
+    const payload = rows.map(r => {
+      const matchId = Number(r.dataset.matchId);
+      return {
+        user_id: currentUser.id,
+        match_id: matchId,
+        pred_score: document.getElementById(`score_${matchId}`).value || null,
+        pred_180: document.getElementById(`m180_${matchId}`).value || null,
+        updated_at: new Date().toISOString()
+      };
+    });
+
+    const { error } = await sb.from('predictions').upsert(payload, { onConflict: 'user_id,match_id' });
+    if (error) {
+      showToast('❌ Część meczów w tej sesji została już zablokowana.');
+    } else {
+      showToast('✅ Zapisano wszystkie typy z tej sesji!');
+    }
+    await loadAllData();
+  }
+
+  function renderLeaderboard() {
+    const matchMap = Object.fromEntries(allMatches.map(m => [m.id, m]));
+    const rows = allProfiles.map(prof => {
+      let scorePts = 0;
+      let pts180 = 0;
+      let exactCount = 0;
+
+      allPredictions.filter(p => p.user_id === prof.id).forEach(p => {
+        const m = matchMap[p.match_id];
+        if (!m || !m.actual_score) return;
+        const res = calcMatchPoints(p, m);
+        scorePts += res.scorePts;
+        pts180 += res.pts180;
+        if (res.exact) exactCount++;
+      });
+
+      const champPts = (settings.official_champion && prof.champion_pick === settings.official_champion)
+        ? (CHAMPION_MAP[settings.official_champion] || 0)
+        : 0;
+
+      return {
+        username: prof.username,
+        champion_pick: prof.champion_pick,
+        scorePts,
+        pts180,
+        champPts,
+        exactCount,
+        total: scorePts + pts180 + champPts
+      };
+    });
+
+    rows.sort((a, b) => b.total - a.total || b.exactCount - a.exactCount || a.username.localeCompare(b.username));
+
+    const medals = ['🥇', '🥈', '🥉'];
+    document.getElementById('leaderboardBody').innerHTML = rows.map((r, i) => {
+      const champLabel = settings.outright_locked
+        ? (r.champion_pick ? `${r.champion_pick} (${CHAMPION_MAP[r.champion_pick]}p)` : '—')
+        : (r.champion_pick ? '🔒 Ukryty do startu' : 'Brak');
+      return `
+        <tr>
+          <td><strong>${medals[i] || (i + 1) + '.'}</strong></td>
+          <td><strong>${r.username}</strong></td>
+          <td class="muted">${champLabel}</td>
+          <td class="num">${r.scorePts}</td>
+          <td class="num">${r.pts180}</td>
+          <td class="num">${r.champPts}</td>
+          <td class="num muted">${r.exactCount}</td>
+          <td class="num"><strong style="color:var(--green); font-size:1.05rem;">${r.total}</strong></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function populateInspectionSelect() {
+    const sel = document.getElementById('inspectMatchSelect');
+    sel.innerHTML = allMatches.map(m => {
+      const status = m.actual_score ? `[Wynik: ${m.actual_score}]` : (isMatchLocked(m) ? '[Zablokowany]' : '[Otwarty – ukryte]');
+      return `<option value="${m.id}">${m.session_date} | ${m.player1} vs ${m.player2} ${status}</option>`;
+    }).join('');
+  }
+
+  function renderMatchInspection() {
+    const matchId = Number(document.getElementById('inspectMatchSelect').value);
+    const m = allMatches.find(x => x.id === matchId);
+    const out = document.getElementById('inspectMatchResult');
+    if (!m) return;
+
+    if (!isMatchLocked(m)) {
+      out.innerHTML = '<p class="muted">⏳ Ten mecz jeszcze się nie rozpoczął. Typy innych graczy pojawią się po starcie meczu.</p>';
+      return;
+    }
+
+    const preds = allPredictions.filter(p => p.match_id === matchId);
+    const predByUser = Object.fromEntries(preds.map(p => [p.user_id, p]));
+
+    out.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Gracz</th>
+            <th>Typowany wynik</th>
+            <th>Typowane 180s</th>
+            <th class="num">Punkty</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${allProfiles.map(prof => {
+            const p = predByUser[prof.id];
+            const label180 = !p?.pred_180 ? '—' : (p.pred_180 === 'P1' ? m.player1 : p.pred_180 === 'P2' ? m.player2 : 'Remis');
+            const pts = calcMatchPoints(p, m);
+            return `
+              <tr>
+                <td><strong>${prof.username}</strong></td>
+                <td>${p?.pred_score || '—'}</td>
+                <td>${label180}</td>
+                <td class="num">${m.actual_score ? `<strong>+${pts.scorePts + pts.pts180} pkt</strong>` : '—'}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // =========================================================
+  // FUNKCJE PANELU ADMINA
+  // =========================================================
+  function renderAdminPanel() {
+    const btn = document.getElementById('toggleOutrightBtn');
+    btn.textContent = settings.outright_locked ? 'Odblokuj wybór Mistrza Świata' : 'Zablokuj wybór Mistrza Świata';
+    btn.className = settings.outright_locked ? 'secondary' : 'gold';
+    document.getElementById('adminOfficialChampion').value = settings.official_champion || '';
+
+    const sessions = [...new Set(allMatches.map(m => `${m.session_date} | ${m.session_name}`))];
+    document.getElementById('adminSessionSelect').innerHTML =
+      sessions.map(s => `<option value="${s}">${s}</option>`).join('');
+
+    const af = document.getElementById('adminFilterSession');
+    const prev = af.value || sessions[0] || 'ALL';
+    af.innerHTML = `<option value="ALL">Wszystkie sesje</option>` +
+      sessions.map(s => `<option value="${s}">${s}</option>`).join('');
+    af.value = prev;
+
+    renderAdminMatches();
+  }
+
+  async function adminToggleOutright() {
+    const next = !settings.outright_locked;
+    await sb.from('tournament_settings').update({ outright_locked: next }).eq('id', 1);
+    showToast(next ? '🔒 Zablokowano typowanie Mistrza Świata' : '🔓 Odblokowano typowanie Mistrza Świata');
+    await loadAllData();
+  }
+
+  async function adminSaveChampion() {
+    const val = document.getElementById('adminOfficialChampion').value || null;
+    await sb.from('tournament_settings').update({ official_champion: val }).eq('id', 1);
+    showToast('🏆 Zapisano oficjalnego Mistrza Świata!');
+    await loadAllData();
+  }
+
+  async function adminLockSession(lockState) {
+    const val = document.getElementById('adminSessionSelect').value;
+    const [session_date, session_name] = val.split(' | ');
+    await sb.from('matches').update({ is_locked: lockState })
+      .eq('session_date', session_date).eq('session_name', session_name);
+    showToast(lockState ? '🔒 Zablokowano sesję' : '🔓 Odblokowano sesję');
+    await loadAllData();
+  }
+
+  async function adminAddMatch() {
+    const round_name = document.getElementById('newRound').value.trim();
+    const session_date = document.getElementById('newDate').value.trim();
+    const session_name = document.getElementById('newSession').value.trim();
+    const startRaw = document.getElementById('newStartTime').value;
+    const player1 = document.getElementById('newP1').value.trim();
+    const player2 = document.getElementById('newP2').value.trim();
+    const best_of = Number(document.getElementById('newBestOf').value);
+
+    if (!round_name || !session_date || !session_name || !startRaw || !player1 || !player2) {
+      return showToast('❌ Uzupełnij wszystkie pola nowego meczu.');
+    }
+
+    const start_time = new Date(startRaw).toISOString();
+    const { error } = await sb.from('matches').insert({
+      round_name, session_date, session_name, start_time, player1, player2, best_of
+    });
+    if (error) return showToast('❌ Błąd dodawania meczu.');
+    document.getElementById('newP1').value = '';
+    document.getElementById('newP2').value = '';
+    showToast('✅ Dodano mecz!');
+    await loadAllData();
+  }
+
+  function renderAdminMatches() {
+    const filter = document.getElementById('adminFilterSession').value;
+    const list = allMatches.filter(m => filter === 'ALL' || `${m.session_date} | ${m.session_name}` === filter);
+
+    document.getElementById('adminMatchesContainer').innerHTML = list.map(m => {
+      const scoreOpts = getScoreOptions(m.best_of);
+      return `
+        <div class="match-row" style="grid-template-columns: 1.5fr 1fr 1.2fr auto auto;">
+          <div>
+            <div class="players-title">${m.player1} vs ${m.player2}</div>
+            <div class="match-meta">${m.round_name} • ${m.session_date} (${m.session_name})</div>
+          </div>
+          <div>
+            <select id="adm_score_${m.id}">
+              <option value="">-- Wynik (brak) --</option>
+              ${scoreOpts.map(s => `<option value="${s}" ${m.actual_score === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <select id="adm_180_${m.id}">
+              <option value="">-- 180s (brak) --</option>
+              <option value="P1" ${m.actual_180 === 'P1' ? 'selected' : ''}>180s: ${m.player1}</option>
+              <option value="DRAW" ${m.actual_180 === 'DRAW' ? 'selected' : ''}>180s: Remis</option>
+              <option value="P2" ${m.actual_180 === 'P2' ? 'selected' : ''}>180s: ${m.player2}</option>
+            </select>
+          </div>
+          <button class="secondary" onclick="adminToggleMatchLock(${m.id}, ${!m.is_locked})">
+            ${m.is_locked ? '🔒 Zablokowany' : '🔓 Otwarty'}
+          </button>
+          <button onclick="adminSaveMatchResult(${m.id})">Zapisz wynik</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function adminToggleMatchLock(matchId, lockState) {
+    await sb.from('matches').update({ is_locked: lockState }).eq('id', matchId);
+    showToast(lockState ? '🔒 Mecz zablokowany' : '🔓 Mecz odblokowany');
+    await loadAllData();
+  }
+
+  async function adminSaveMatchResult(matchId) {
+    const actual_score = document.getElementById(`adm_score_${matchId}`).value || null;
+    const actual_180 = document.getElementById(`adm_180_${matchId}`).value || null;
+    const is_locked = actual_score ? true : undefined;
+    const updateObj = { actual_score, actual_180 };
+    if (is_locked !== undefined) updateObj.is_locked = true;
+
+    await sb.from('matches').update(updateObj).eq('id', matchId);
+    showToast('✅ Wynik zapisany, tabela przeliczona!');
+    await loadAllData();
+  }
+
+  init();
+</script>
+</body>
+</html>
