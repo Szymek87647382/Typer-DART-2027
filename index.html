@@ -81,7 +81,6 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     button.secondary:hover:not(:disabled) { border-color: var(--green); }
-    button.danger { background: var(--red); color: #fff; }
     button.gold { background: var(--gold); color: #000; }
 
     input, select {
@@ -211,7 +210,6 @@
 </header>
 
 <div class="container">
-  <!-- BŁĄD KONFIGURACJI -->
   <div id="configWarning" class="alert-err" style="display:none;">
     ⚠️ <strong>Brak konfiguracji Supabase:</strong> Otwórz plik <code>index.html</code> i wklej swój <code>SUPABASE_URL</code> oraz <code>SUPABASE_ANON_KEY</code>.
   </div>
@@ -245,21 +243,33 @@
 
     <!-- ZAKŁADKA 1: MOJE TYPY -->
     <div id="tab-picks">
-      <!-- TYP NA MISTRZA ŚWIATA -->
+      <!-- ZAKŁADY DŁUGOTERMINOWE -->
       <div class="card">
-        <div class="session-header" style="margin-bottom:10px;">
+        <div class="session-header" style="margin-bottom:12px;">
           <div>
-            <h2>🏆 Typ długoterminowy: Zwycięzca całych MŚ PDC 2027</h2>
-            <p class="muted">Punkty za trafienie Mistrza Świata przypisane do zawodnika (doliczane po finale).</p>
+            <h2>🏆 Zakłady długoterminowe (Mistrz Świata + Zakład Specjalny PL)</h2>
+            <p class="muted">Zamykane przed startem turnieju przez Admina. Punkty doliczane po rozstrzygnięciu.</p>
           </div>
           <span id="outrightStatusBadge" class="pill pill-open">Otwarte</span>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <div style="flex:1; min-width:240px;">
-            <select id="championSelect"></select>
-          </div>
-          <button id="saveChampionBtn" onclick="saveChampionPick()">Zapisz typ na Mistrza</button>
+
+        <div class="form-group">
+          <label>1. Zwycięzca całych MŚ PDC 2027 (10–50 pkt)</label>
+          <select id="championSelect"></select>
         </div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">2. Zakład Specjalny: Który Polak zajdzie najdalej? (+2 pkt)</label>
+            <select id="polishPlayerSelect"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">3. Zakład Specjalny: Do której rundy dojdzie najlepszy Polak? (+2 pkt)</label>
+            <select id="polishRoundSelect"></select>
+          </div>
+        </div>
+
+        <button id="saveOutrightsBtn" onclick="saveOutrightPicks()">Zapisz zakłady długoterminowe</button>
       </div>
 
       <!-- FILTRY MECZÓW -->
@@ -303,10 +313,11 @@
               <tr>
                 <th>#</th>
                 <th>Gracz</th>
-                <th>Typ na Mistrza</th>
-                <th class="num">Pkt Wyniki</th>
-                <th class="num">Pkt 180s</th>
-                <th class="num">Pkt Mistrz</th>
+                <th>Mistrz Świata</th>
+                <th>Zakład Specjalny PL</th>
+                <th class="num">Mecze</th>
+                <th class="num">180s</th>
+                <th class="num">Specjalne</th>
                 <th class="num">DW</th>
                 <th class="num">SUMA PKT</th>
               </tr>
@@ -339,6 +350,9 @@
           <li><strong>Trafiony zwycięzca meczu (inny wynik setowy):</strong> <strong>+1 pkt</strong> (np. wytypowane <code>3:1</code>, a mecz kończy się <code>3:0</code>).</li>
           <li><strong>Więcej rzuconych 180-tek (zawodnik):</strong> <strong>+2 pkt</strong> za trafienie, który z graczy rzuci więcej maxów.</li>
           <li><strong>Więcej rzuconych 180-tek (remis):</strong> <strong>+4 pkt</strong> za trafienie remisu w liczbie 180-tek.</li>
+          <li><strong>Zakład Specjalny (Polacy na MŚ – Krzysztof Ratajski, Sebastian Białecki, Dawid Herberg):</strong>
+            <strong>+2 pkt</strong> za wytypowanie Polaka, który zajdzie najdalej (lub remisu, jeśli najlepsi odpadną w tej samej rundzie) oraz <strong>+2 pkt</strong> za trafienie rundy, do której dotrze (łącznie do <strong>+4 pkt</strong>).
+          </li>
           <li><strong>Zwycięzca całych MŚ PDC 2027 (wybór przed startem):</strong>
             <div id="championRulesList" class="muted" style="margin-top:6px;"></div>
           </li>
@@ -349,22 +363,28 @@
     <!-- ZAKŁADKA 5: PANEL ADMINA -->
     <div id="tab-admin" style="display:none;">
       <div class="card">
-        <h2>⚙️ Ustawienia Turnieju i Mistrz Świata</h2>
-        <div class="grid-2" style="margin-top:12px;">
-          <div>
-            <label class="muted">Typowanie Mistrza Świata (blokada przed startem MŚ)</label>
-            <div style="display:flex; gap:8px; margin-top:6px;">
-              <button id="toggleOutrightBtn" onclick="adminToggleOutright()"></button>
-            </div>
-          </div>
-          <div>
-            <label class="muted">Oficjalny Mistrz Świata PDC 2027 (ustaw po finale)</label>
-            <div style="display:flex; gap:8px; margin-top:6px;">
-              <select id="adminOfficialChampion"></select>
-              <button onclick="adminSaveChampion()">Zapisz</button>
-            </div>
+        <h2>⚙️ Ustawienia Turnieju, Mistrz Świata i Zakład Specjalny PL</h2>
+        <div style="margin: 12px 0;">
+          <label class="muted">Blokada zakładów długoterminowych (Mistrz Świata + Polacy — zamknij przed startem MŚ)</label>
+          <div style="margin-top:6px;">
+            <button id="toggleOutrightBtn" onclick="adminToggleOutright()"></button>
           </div>
         </div>
+        <div class="grid-3" style="margin-top:12px;">
+          <div>
+            <label class="muted">Oficjalny Mistrz Świata PDC 2027</label>
+            <select id="adminOfficialChampion" style="margin-top:5px;"></select>
+          </div>
+          <div>
+            <label class="muted">Najlepszy Polak (wynik oficjalny)</label>
+            <select id="adminPolishPlayer" style="margin-top:5px;"></select>
+          </div>
+          <div>
+            <label class="muted">Najdalsza runda Polaka (wynik oficjalny)</label>
+            <select id="adminPolishRound" style="margin-top:5px;"></select>
+          </div>
+        </div>
+        <button style="margin-top:12px;" onclick="adminSaveSpecialResults()">Zapisz wyniki zakładów specjalnych</button>
       </div>
 
       <div class="card">
@@ -460,6 +480,24 @@
   ];
   const CHAMPION_MAP = Object.fromEntries(CHAMPION_OPTIONS.map(c => [c.name, c.pts]));
 
+  const POLISH_PLAYERS = [
+    'Krzysztof Ratajski',
+    'Sebastian Białecki',
+    'Dawid Herberg',
+    'Remis (najlepsi odpadną w tej samej rundzie)'
+  ];
+
+  const POLISH_ROUNDS = [
+    '1. Runda',
+    '2. Runda',
+    '3. Runda',
+    '4. Runda (1/8 finału)',
+    'Ćwierćfinał',
+    'Półfinał',
+    'Finał',
+    'Zwycięzca MŚ'
+  ];
+
   let sb = null;
   let isRegisterMode = false;
   let currentUser = null;
@@ -467,7 +505,12 @@
   let allProfiles = [];
   let allMatches = [];
   let allPredictions = [];
-  let settings = { outright_locked: false, official_champion: null };
+  let settings = {
+    outright_locked: false,
+    official_champion: null,
+    official_polish_player: null,
+    official_polish_round: null
+  };
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -519,6 +562,15 @@
     return { scorePts, pts180, exact };
   }
 
+  function calcSpecialPoints(prof) {
+    const champPts = (settings.official_champion && prof.champion_pick === settings.official_champion)
+      ? (CHAMPION_MAP[settings.official_champion] || 0)
+      : 0;
+    const plPlayerPts = (settings.official_polish_player && prof.best_polish_player === settings.official_polish_player) ? 2 : 0;
+    const plRoundPts = (settings.official_polish_round && prof.best_polish_round === settings.official_polish_round) ? 2 : 0;
+    return champPts + plPlayerPts + plRoundPts;
+  }
+
   async function init() {
     if (!SUPABASE_URL.startsWith('http')) {
       document.getElementById('configWarning').style.display = 'block';
@@ -526,13 +578,29 @@
     }
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Wypełnij listy Mistrza Świata
-    const champSel = document.getElementById('championSelect');
-    const adminChampSel = document.getElementById('adminOfficialChampion');
-    champSel.innerHTML = '<option value="">-- Wybierz Mistrza Świata PDC 2027 --</option>' +
+    // Listy Mistrza Świata
+    document.getElementById('championSelect').innerHTML =
+      '<option value="">-- Wybierz Mistrza Świata PDC 2027 --</option>' +
       CHAMPION_OPTIONS.map(c => `<option value="${c.name}">${c.name} (${c.pts} pkt)</option>`).join('');
-    adminChampSel.innerHTML = '<option value="">-- Brak (turniej trwa) --</option>' +
+    document.getElementById('adminOfficialChampion').innerHTML =
+      '<option value="">-- Brak (turniej trwa) --</option>' +
       CHAMPION_OPTIONS.map(c => `<option value="${c.name}">${c.name} (${c.pts} pkt)</option>`).join('');
+
+    // Listy Zakładu Specjalnego PL
+    document.getElementById('polishPlayerSelect').innerHTML =
+      '<option value="">-- Wybierz Polaka --</option>' +
+      POLISH_PLAYERS.map(p => `<option value="${p}">${p}</option>`).join('');
+    document.getElementById('adminPolishPlayer').innerHTML =
+      '<option value="">-- Brak (w trakcie) --</option>' +
+      POLISH_PLAYERS.map(p => `<option value="${p}">${p}</option>`).join('');
+
+    document.getElementById('polishRoundSelect').innerHTML =
+      '<option value="">-- Wybierz rundę --</option>' +
+      POLISH_ROUNDS.map(r => `<option value="${r}">${r}</option>`).join('');
+    document.getElementById('adminPolishRound').innerHTML =
+      '<option value="">-- Brak (w trakcie) --</option>' +
+      POLISH_ROUNDS.map(r => `<option value="${r}">${r}</option>`).join('');
+
     document.getElementById('championRulesList').textContent =
       CHAMPION_OPTIONS.map(c => `${c.name}: ${c.pts} pkt`).join(' • ');
 
@@ -610,7 +678,12 @@
     ]);
 
     allProfiles = profRes.data || [];
-    settings = setRes.data || { outright_locked: false, official_champion: null };
+    settings = setRes.data || {
+      outright_locked: false,
+      official_champion: null,
+      official_polish_player: null,
+      official_polish_round: null
+    };
     allMatches = matchRes.data || [];
     allPredictions = predRes.data || [];
 
@@ -622,10 +695,16 @@
       document.getElementById('adminTabBtn').style.display = 'inline-block';
     }
 
-    // Ustawienie Mistrza Świata
+    // Zakłady długoterminowe
     document.getElementById('championSelect').value = currentProfile.champion_pick || '';
+    document.getElementById('polishPlayerSelect').value = currentProfile.best_polish_player || '';
+    document.getElementById('polishRoundSelect').value = currentProfile.best_polish_round || '';
+
     document.getElementById('championSelect').disabled = settings.outright_locked;
-    document.getElementById('saveChampionBtn').disabled = settings.outright_locked;
+    document.getElementById('polishPlayerSelect').disabled = settings.outright_locked;
+    document.getElementById('polishRoundSelect').disabled = settings.outright_locked;
+    document.getElementById('saveOutrightsBtn').disabled = settings.outright_locked;
+
     const badge = document.getElementById('outrightStatusBadge');
     badge.textContent = settings.outright_locked ? 'Zablokowane' : 'Otwarte';
     badge.className = 'pill ' + (settings.outright_locked ? 'pill-locked' : 'pill-open');
@@ -647,12 +726,20 @@
     if (tab === 'others') renderMatchInspection();
   }
 
-  async function saveChampionPick() {
-    const val = document.getElementById('championSelect').value || null;
-    const { error } = await sb.from('profiles').update({ champion_pick: val }).eq('id', currentUser.id);
-    if (error) return showToast('❌ Typowanie Mistrza jest już zablokowane!');
-    currentProfile.champion_pick = val;
-    showToast('✅ Zapisano typ na Mistrza Świata!');
+  async function saveOutrightPicks() {
+    const champion_pick = document.getElementById('championSelect').value || null;
+    const best_polish_player = document.getElementById('polishPlayerSelect').value || null;
+    const best_polish_round = document.getElementById('polishRoundSelect').value || null;
+
+    const { error } = await sb.from('profiles')
+      .update({ champion_pick, best_polish_player, best_polish_round })
+      .eq('id', currentUser.id);
+
+    if (error) return showToast('❌ Zakłady długoterminowe są już zablokowane!');
+    currentProfile.champion_pick = champion_pick;
+    currentProfile.best_polish_player = best_polish_player;
+    currentProfile.best_polish_round = best_polish_round;
+    showToast('✅ Zapisano zakłady długoterminowe!');
     renderLeaderboard();
   }
 
@@ -688,7 +775,6 @@
       return true;
     });
 
-    // Grupowanie po sesji
     const groups = {};
     filtered.forEach(m => {
       const key = `${m.round_name} • ${m.session_date} – ${m.session_name}`;
@@ -816,18 +902,18 @@
         if (res.exact) exactCount++;
       });
 
-      const champPts = (settings.official_champion && prof.champion_pick === settings.official_champion)
-        ? (CHAMPION_MAP[settings.official_champion] || 0)
-        : 0;
+      const specialPts = calcSpecialPoints(prof);
 
       return {
         username: prof.username,
         champion_pick: prof.champion_pick,
+        best_polish_player: prof.best_polish_player,
+        best_polish_round: prof.best_polish_round,
         scorePts,
         pts180,
-        champPts,
+        specialPts,
         exactCount,
-        total: scorePts + pts180 + champPts
+        total: scorePts + pts180 + specialPts
       };
     });
 
@@ -837,15 +923,22 @@
     document.getElementById('leaderboardBody').innerHTML = rows.map((r, i) => {
       const champLabel = settings.outright_locked
         ? (r.champion_pick ? `${r.champion_pick} (${CHAMPION_MAP[r.champion_pick]}p)` : '—')
-        : (r.champion_pick ? '🔒 Ukryty do startu' : 'Brak');
+        : (r.champion_pick ? '🔒 Ukryty' : 'Brak');
+
+      const hasPolishPick = r.best_polish_player || r.best_polish_round;
+      const polishLabel = settings.outright_locked
+        ? (hasPolishPick ? `${r.best_polish_player || '—'} • ${r.best_polish_round || '—'}` : '—')
+        : (hasPolishPick ? '🔒 Ukryty' : 'Brak');
+
       return `
         <tr>
           <td><strong>${medals[i] || (i + 1) + '.'}</strong></td>
           <td><strong>${r.username}</strong></td>
           <td class="muted">${champLabel}</td>
+          <td class="muted">${polishLabel}</td>
           <td class="num">${r.scorePts}</td>
           <td class="num">${r.pts180}</td>
-          <td class="num">${r.champPts}</td>
+          <td class="num">${r.specialPts}</td>
           <td class="num muted">${r.exactCount}</td>
           <td class="num"><strong style="color:var(--green); font-size:1.05rem;">${r.total}</strong></td>
         </tr>
@@ -909,9 +1002,14 @@
   // =========================================================
   function renderAdminPanel() {
     const btn = document.getElementById('toggleOutrightBtn');
-    btn.textContent = settings.outright_locked ? 'Odblokuj wybór Mistrza Świata' : 'Zablokuj wybór Mistrza Świata';
+    btn.textContent = settings.outright_locked
+      ? 'Odblokuj zakłady długoterminowe'
+      : 'Zablokuj zakłady długoterminowe (Mistrz + Polacy)';
     btn.className = settings.outright_locked ? 'secondary' : 'gold';
+
     document.getElementById('adminOfficialChampion').value = settings.official_champion || '';
+    document.getElementById('adminPolishPlayer').value = settings.official_polish_player || '';
+    document.getElementById('adminPolishRound').value = settings.official_polish_round || '';
 
     const sessions = [...new Set(allMatches.map(m => `${m.session_date} | ${m.session_name}`))];
     document.getElementById('adminSessionSelect').innerHTML =
@@ -929,14 +1027,20 @@
   async function adminToggleOutright() {
     const next = !settings.outright_locked;
     await sb.from('tournament_settings').update({ outright_locked: next }).eq('id', 1);
-    showToast(next ? '🔒 Zablokowano typowanie Mistrza Świata' : '🔓 Odblokowano typowanie Mistrza Świata');
+    showToast(next ? '🔒 Zablokowano zakłady długoterminowe' : '🔓 Odblokowano zakłady długoterminowe');
     await loadAllData();
   }
 
-  async function adminSaveChampion() {
-    const val = document.getElementById('adminOfficialChampion').value || null;
-    await sb.from('tournament_settings').update({ official_champion: val }).eq('id', 1);
-    showToast('🏆 Zapisano oficjalnego Mistrza Świata!');
+  async function adminSaveSpecialResults() {
+    const official_champion = document.getElementById('adminOfficialChampion').value || null;
+    const official_polish_player = document.getElementById('adminPolishPlayer').value || null;
+    const official_polish_round = document.getElementById('adminPolishRound').value || null;
+
+    await sb.from('tournament_settings')
+      .update({ official_champion, official_polish_player, official_polish_round })
+      .eq('id', 1);
+
+    showToast('🏆 Zapisano wyniki zakładów specjalnych, tabela przeliczona!');
     await loadAllData();
   }
 
