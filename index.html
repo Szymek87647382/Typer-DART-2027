@@ -825,7 +825,7 @@
                 <option value="P2" ${pred.pred_180 === 'P2' ? 'selected' : ''}>180s: ${m.player2} (+2p)</option>
               </select>
             </div>
-            <div class="pts-badge">
+            <div class="pts-badge ${(!m.actual_score && !pred.pred_score && !pred.pred_180) ? 'missing' : ''}">
               ${m.actual_score ? `+${totalMatchPts} pkt` : (pred.pred_score || pred.pred_180 ? 'Zapisano ✓' : 'Brak typu')}
             </div>
           </div>
