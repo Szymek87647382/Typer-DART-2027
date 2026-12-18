@@ -112,6 +112,56 @@
       border-color: var(--green);
     }
 
+    .lb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sub-tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .sub-tab-btn:hover:not(:disabled) {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--blue);
+    }
+    .sub-tab-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .phase-note {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+    .leader-pill {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--gold);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
     .auth-box { max-width: 420px; margin: 48px auto; }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
@@ -304,13 +354,24 @@
 
     <!-- ZAKŁADKA 2: TABELA -->
     <div id="tab-table" style="display:none;">
-      <div class="card">
+      <div class="lb-toolbar">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" data-lb="general" onclick="switchLeaderboard('general')">🏆 Generalna</button>
+          <button class="sub-tab-btn" data-lb="r64" onclick="switchLeaderboard('r64')">🎯 1/64 (1. Runda)</button>
+          <button class="sub-tab-btn" data-lb="r32" onclick="switchLeaderboard('r32')">🔜 1/32 (2. Runda)</button>
+          <button class="sub-tab-btn" data-lb="all" onclick="switchLeaderboard('all')">📊 Wszystkie tabele</button>
+        </div>
+        <button class="secondary" onclick="loadAllData()">Odśwież tabele</button>
+      </div>
+
+      <!-- TABELA 1: GENERALNA -->
+      <div class="card" id="lb-card-general">
         <div class="session-header">
           <div>
             <h2>🏆 Klasyfikacja Generalna</h2>
-            <p class="muted">Aktualizowana automatycznie po wpisaniu wyników przez Admina.</p>
+            <p class="muted">Aktualizowana automatycznie po wpisaniu wyników przez Admina (wszystkie mecze + zakłady długoterminowe).</p>
           </div>
-          <button class="secondary" onclick="loadAllData()">Odśwież tabelę</button>
+          <span id="leaderboardLeaderGeneral" class="leader-pill" style="display:none;"></span>
         </div>
         <div style="overflow-x:auto;">
           <table>
@@ -328,6 +389,60 @@
               </tr>
             </thead>
             <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABELA 2: FAZA 1/64 (1. RUNDA) -->
+      <div class="card" id="lb-card-r64" style="display:none;">
+        <div class="session-header">
+          <div>
+            <h2>🎯 Tabela Fazy 1/64 (1. Runda)</h2>
+            <p class="muted" id="leaderboardMetaR64">Punkty wyłącznie z meczów 1. Rundy (bez zakładów długoterminowych).</p>
+          </div>
+          <span id="leaderboardLeaderR64" class="leader-pill" style="display:none;"></span>
+        </div>
+        <div id="leaderboardNoteR64" class="phase-note" style="display:none;"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Gracz</th>
+                <th class="num">Mecze</th>
+                <th class="num">180s</th>
+                <th class="num">DW</th>
+                <th class="num">SUMA 1/64</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBodyR64"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABELA 3: FAZA 1/32 (2. RUNDA) -->
+      <div class="card" id="lb-card-r32" style="display:none;">
+        <div class="session-header">
+          <div>
+            <h2>🔜 Tabela Fazy 1/32 (2. Runda)</h2>
+            <p class="muted" id="leaderboardMetaR32">Punkty wyłącznie z meczów 2. Rundy (bez zakładów długoterminowych).</p>
+          </div>
+          <span id="leaderboardLeaderR32" class="leader-pill" style="display:none;"></span>
+        </div>
+        <div id="leaderboardNoteR32" class="phase-note" style="display:none;"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Gracz</th>
+                <th class="num">Mecze</th>
+                <th class="num">180s</th>
+                <th class="num">DW</th>
+                <th class="num">SUMA 1/32</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBodyR32"></tbody>
           </table>
         </div>
       </div>
@@ -358,6 +473,7 @@
           <li><strong>Zakład Specjalny (Polacy na MŚ – Krzysztof Ratajski, Sebastian Białecki, Dawid Herberg):</strong>
             <strong>+2 pkt</strong> za wytypowanie Polaka, który zajdzie najdalej (lub remisu, jeśli najlepsi odpadną w tej samej rundzie) oraz <strong>+2 pkt</strong> za trafienie rundy, do której dotrze (łącznie do <strong>+4 pkt</strong>).
           </li>
+          <li><strong>Tabele faz (1/64 i 1/32):</strong> w zakładce <strong>Tabela</strong> dostępne są osobne rankingi dla faz turnieju (zliczają wyłącznie punkty za mecze, 180-tki i dokładne wyniki z danej rundy, bez zakładów długoterminowych).</li>
           <li><strong>Zwycięzca całych MŚ PDC 2027 (wybór przed startem):</strong>
             <div id="championRulesList" class="muted" style="margin-top:6px;"></div>
           </li>
@@ -409,7 +525,7 @@
         <div class="grid-3" style="margin-top:10px;">
           <div>
             <label class="muted">Runda</label>
-            <input type="text" id="newRound" value="2. Runda" />
+            <input type="text" id="newRound" value="2. Runda" placeholder="np. 2. Runda lub 1/32" />
           </div>
           <div>
             <label class="muted">Data (opis)</label>
@@ -511,6 +627,7 @@
   let allProfiles = [];
   let allMatches = [];
   let allPredictions = [];
+  let currentLeaderboardView = 'general';
   let settings = {
     outright_locked: false,
     official_champion: null,
@@ -535,6 +652,29 @@
 
   function isMatchLocked(m) {
     return m.is_locked || new Date() >= new Date(m.start_time);
+  }
+
+  function getMatchPhase(roundName) {
+    const r = (roundName || '').toLowerCase().trim();
+    if (
+      r.includes('1/64') ||
+      /\b1\s*\.?\s*runda\b/.test(r) ||
+      /\brunda\s*1\b/.test(r) ||
+      r.includes('pierwsza runda') ||
+      r.includes('round 1')
+    ) {
+      return 'r64';
+    }
+    if (
+      r.includes('1/32') ||
+      /\b2\s*\.?\s*runda\b/.test(r) ||
+      /\brunda\s*2\b/.test(r) ||
+      r.includes('druga runda') ||
+      r.includes('round 2')
+    ) {
+      return 'r32';
+    }
+    return 'other';
   }
 
   function getScoreOptions(bestOf) {
@@ -732,6 +872,17 @@
     if (tab === 'others') renderMatchInspection();
   }
 
+  function switchLeaderboard(view) {
+    currentLeaderboardView = view;
+    document.querySelectorAll('.sub-tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.lb === view);
+    });
+    const showAll = view === 'all';
+    document.getElementById('lb-card-general').style.display = (showAll || view === 'general') ? 'block' : 'none';
+    document.getElementById('lb-card-r64').style.display = (showAll || view === 'r64') ? 'block' : 'none';
+    document.getElementById('lb-card-r32').style.display = (showAll || view === 'r32') ? 'block' : 'none';
+  }
+
   async function saveOutrightPicks() {
     const champion_pick = document.getElementById('championSelect').value || null;
     const best_polish_player = document.getElementById('polishPlayerSelect').value || null;
@@ -892,8 +1043,8 @@
     await loadAllData();
   }
 
-  function renderLeaderboard() {
-    const matchMap = Object.fromEntries(allMatches.map(m => [m.id, m]));
+  function computeLeaderboardRows(matchesSubset, includeSpecial) {
+    const matchMap = Object.fromEntries(matchesSubset.map(m => [m.id, m]));
     const rows = allProfiles.map(prof => {
       let scorePts = 0;
       let pts180 = 0;
@@ -908,7 +1059,7 @@
         if (res.exact) exactCount++;
       });
 
-      const specialPts = calcSpecialPoints(prof);
+      const specialPts = includeSpecial ? calcSpecialPoints(prof) : 0;
 
       return {
         username: prof.username,
@@ -924,32 +1075,139 @@
     });
 
     rows.sort((a, b) => b.total - a.total || b.exactCount - a.exactCount || a.username.localeCompare(b.username));
+    return rows;
+  }
+
+  function updateLeaderPill(elId, rows, labelPrefix) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!rows.length || rows[0].total <= 0) {
+      el.style.display = 'none';
+      el.textContent = '';
+      return;
+    }
+    const maxPts = rows[0].total;
+    const maxExact = rows[0].exactCount;
+    const leaders = rows.filter(r => r.total === maxPts && r.exactCount === maxExact);
+    el.style.display = 'inline-block';
+    if (leaders.length === 1) {
+      el.textContent = `🥇 ${labelPrefix}: ${leaders[0].username} (${maxPts} pkt)`;
+    } else {
+      el.textContent = `🥇 Remis na czele: ${leaders.map(l => l.username).join(', ')} (${maxPts} pkt)`;
+    }
+  }
+
+  function renderPhaseLeaderboard(matchesSubset, tbodyId, metaId, leaderId, noteId, phaseLabel, emptyText, waitingText) {
+    const totalCount = matchesSubset.length;
+    const scoredCount = matchesSubset.filter(m => m.actual_score).length;
+    const rows = computeLeaderboardRows(matchesSubset, false);
+
+    const metaEl = document.getElementById(metaId);
+    const noteEl = document.getElementById(noteId);
+
+    if (totalCount === 0) {
+      metaEl.textContent = `Brak dodanych meczów fazy ${phaseLabel} (wszędzie 0 pkt).`;
+      noteEl.textContent = emptyText;
+      noteEl.style.display = 'block';
+    } else if (scoredCount === 0) {
+      metaEl.textContent = `Dodane mecze: ${totalCount} • Rozliczono: 0 / ${totalCount} (bez zakładów długoterminowych).`;
+      noteEl.textContent = waitingText;
+      noteEl.style.display = 'block';
+    } else {
+      metaEl.textContent = `Rozliczono meczów: ${scoredCount} / ${totalCount} (tylko mecze, 180s i DW – bez zakładów długoterminowych).`;
+      noteEl.style.display = 'none';
+    }
+
+    updateLeaderPill(leaderId, scoredCount > 0 ? rows : [], `Lider ${phaseLabel}`);
 
     const medals = ['🥇', '🥈', '🥉'];
-    document.getElementById('leaderboardBody').innerHTML = rows.map((r, i) => {
-      const champLabel = settings.outright_locked
-        ? (r.champion_pick ? `${r.champion_pick} (${CHAMPION_MAP[r.champion_pick]}p)` : '—')
-        : (r.champion_pick ? '🔒 Ukryty' : 'Brak');
+    const tbody = document.getElementById(tbodyId);
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted">Brak zarejestrowanych graczy.</td></tr>';
+      return;
+    }
 
-      const hasPolishPick = r.best_polish_player || r.best_polish_round;
-      const polishLabel = settings.outright_locked
-        ? (hasPolishPick ? `${r.best_polish_player || '—'} • ${r.best_polish_round || '—'}` : '—')
-        : (hasPolishPick ? '🔒 Ukryty' : 'Brak');
-
+    tbody.innerHTML = rows.map((r, i) => {
+      const rank = (scoredCount > 0 && r.total > 0) ? (medals[i] || `${i + 1}.`) : `${i + 1}.`;
       return `
         <tr>
-          <td><strong>${medals[i] || (i + 1) + '.'}</strong></td>
+          <td><strong>${rank}</strong></td>
           <td><strong>${r.username}</strong></td>
-          <td class="muted">${champLabel}</td>
-          <td class="muted">${polishLabel}</td>
           <td class="num">${r.scorePts}</td>
           <td class="num">${r.pts180}</td>
-          <td class="num">${r.specialPts}</td>
           <td class="num muted">${r.exactCount}</td>
-          <td class="num"><strong style="color:var(--green); font-size:1.05rem;">${r.total}</strong></td>
+          <td class="num"><strong style="color:${r.total > 0 ? 'var(--green)' : 'var(--muted)'}; font-size:1.05rem;">${r.total}</strong></td>
         </tr>
       `;
     }).join('');
+  }
+
+  function renderLeaderboard() {
+    // 1. Generalna (wszystkie mecze + zakłady długoterminowe)
+    const generalRows = computeLeaderboardRows(allMatches, true);
+    updateLeaderPill('leaderboardLeaderGeneral', generalRows, 'Lider');
+
+    const medals = ['🥇', '🥈', '🥉'];
+    const generalBody = document.getElementById('leaderboardBody');
+    if (!generalRows.length) {
+      generalBody.innerHTML = '<tr><td colspan="9" class="muted">Brak zarejestrowanych graczy.</td></tr>';
+    } else {
+      generalBody.innerHTML = generalRows.map((r, i) => {
+        const champPts = CHAMPION_MAP[r.champion_pick];
+        const champLabel = settings.outright_locked
+          ? (r.champion_pick ? `${r.champion_pick}${champPts != null ? ` (${champPts}p)` : ''}` : '—')
+          : (r.champion_pick ? '🔒 Ukryty' : 'Brak');
+
+        const hasPolishPick = r.best_polish_player || r.best_polish_round;
+        const polishLabel = settings.outright_locked
+          ? (hasPolishPick ? `${r.best_polish_player || '—'} • ${r.best_polish_round || '—'}` : '—')
+          : (hasPolishPick ? '🔒 Ukryty' : 'Brak');
+
+        const rank = r.total > 0 ? (medals[i] || `${i + 1}.`) : `${i + 1}.`;
+
+        return `
+          <tr>
+            <td><strong>${rank}</strong></td>
+            <td><strong>${r.username}</strong></td>
+            <td class="muted">${champLabel}</td>
+            <td class="muted">${polishLabel}</td>
+            <td class="num">${r.scorePts}</td>
+            <td class="num">${r.pts180}</td>
+            <td class="num">${r.specialPts}</td>
+            <td class="num muted">${r.exactCount}</td>
+            <td class="num"><strong style="color:${r.total > 0 ? 'var(--green)' : 'var(--muted)'}; font-size:1.05rem;">${r.total}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 2. Faza 1/64 (1. Runda)
+    const r64Matches = allMatches.filter(m => getMatchPhase(m.round_name) === 'r64');
+    renderPhaseLeaderboard(
+      r64Matches,
+      'leaderboardBodyR64',
+      'leaderboardMetaR64',
+      'leaderboardLeaderR64',
+      'leaderboardNoteR64',
+      '1/64',
+      'ℹ️ Nie znaleziono jeszcze meczów oznaczonych jako 1. Runda / 1/64 w bazie.',
+      '⏳ Mecze 1. Rundy (1/64) są dodane, ale żaden nie ma jeszcze wpisanego wyniku.'
+    );
+
+    // 3. Faza 1/32 (2. Runda)
+    const r32Matches = allMatches.filter(m => getMatchPhase(m.round_name) === 'r32');
+    renderPhaseLeaderboard(
+      r32Matches,
+      'leaderboardBodyR32',
+      'leaderboardMetaR32',
+      'leaderboardLeaderR32',
+      'leaderboardNoteR32',
+      '1/32',
+      '⏳ Faza 1/32 (2. Runda) jeszcze nie wystartowała — brak meczów do obstawiania. Wszyscy gracze mają 0 pkt, a tabela uzupełni się automatycznie po dodaniu i rozliczeniu meczów 2. Rundy.',
+      '⏳ Mecze 2. Rundy (1/32) są już w terminarzu — tabela zapełni się po wpisaniu pierwszych wyników.'
+    );
+
+    switchLeaderboard(currentLeaderboardView);
   }
 
   function populateInspectionSelect() {
