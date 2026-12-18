@@ -246,8 +246,38 @@
       margin-bottom: 14px;
       font-size: 0.88rem;
     }
+    .match-row > div,
+    .admin-match-row > div {
+      min-width: 0;
+    }
+    .admin-match-row {
+      grid-template-columns: 1.5fr 1fr 1.2fr auto;
+    }
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .admin-field-label {
+      display: none;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
     @media (max-width: 820px) {
-      .match-row { grid-template-columns: 1fr; }
+      .match-row,
+      .admin-match-row { grid-template-columns: 1fr; }
+      .admin-field-label { display: block; }
+      .admin-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+      }
+      .admin-actions button {
+        width: 100%;
+        padding: 9px 10px;
+      }
+      input, select { max-width: 100%; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
@@ -1347,19 +1377,27 @@
 
     document.getElementById('adminMatchesContainer').innerHTML = list.map(m => {
       const scoreOpts = getScoreOptions(m.best_of);
+      const w180Label = m.actual_180 === 'P1' ? m.player1 : m.actual_180 === 'P2' ? m.player2 : (m.actual_180 === 'DRAW' ? 'Remis' : '—');
+      const savedBadge = (m.actual_score || m.actual_180)
+        ? `<div style="margin-top:5px;"><span class="pill pill-done">Wynik: ${m.actual_score || '—'} | 180s: ${w180Label}</span></div>`
+        : '';
+
       return `
-        <div class="match-row" style="grid-template-columns: 1.5fr 1fr 1.2fr auto auto;">
+        <div class="match-row admin-match-row">
           <div>
             <div class="players-title">${m.player1} vs ${m.player2}</div>
             <div class="match-meta">${m.round_name} • ${m.session_date} (${m.session_name})</div>
+            ${savedBadge}
           </div>
           <div>
+            <div class="admin-field-label">Wynik setowy</div>
             <select id="adm_score_${m.id}">
               <option value="">-- Wynik (brak) --</option>
               ${scoreOpts.map(s => `<option value="${s}" ${m.actual_score === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
           <div>
+            <div class="admin-field-label">Więcej 180-tek</div>
             <select id="adm_180_${m.id}">
               <option value="">-- 180s (brak) --</option>
               <option value="P1" ${m.actual_180 === 'P1' ? 'selected' : ''}>180s: ${m.player1}</option>
@@ -1367,15 +1405,16 @@
               <option value="P2" ${m.actual_180 === 'P2' ? 'selected' : ''}>180s: ${m.player2}</option>
             </select>
           </div>
-          <button class="secondary" onclick="adminToggleMatchLock(${m.id}, ${!m.is_locked})">
-            ${m.is_locked ? '🔒 Zablokowany' : '🔓 Otwarty'}
-          </button>
-          <button onclick="adminSaveMatchResult(${m.id})">Zapisz wynik</button>
+          <div class="admin-actions">
+            <button class="secondary" onclick="adminToggleMatchLock(${m.id}, ${!m.is_locked})">
+              ${m.is_locked ? '🔒 Zablokowany' : '🔓 Otwarty'}
+            </button>
+            <button onclick="adminSaveMatchResult(${m.id})">Zapisz wynik</button>
+          </div>
         </div>
       `;
     }).join('');
   }
-
   async function adminToggleMatchLock(matchId, lockState) {
     await sb.from('matches').update({ is_locked: lockState }).eq('id', matchId);
     showToast(lockState ? '🔒 Mecz zablokowany' : '🔓 Mecz odblokowany');
