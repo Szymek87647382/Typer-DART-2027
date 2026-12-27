@@ -253,6 +253,9 @@
     th.sort-active { color: var(--green); }
     tr:hover td { background: rgba(255,255,255,0.02); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .win-pct-cell { white-space: nowrap; }
+    .win-pct-val { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .win-pct-sub { display: block; font-size: 0.72rem; color: var(--muted); line-height: 1.15; font-variant-numeric: tabular-nums; }
     .hit-text { color: var(--green); font-weight: 700; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -426,7 +429,7 @@
             <tbody id="leaderboardBody"></tbody>
           </table>
         </div>
-        <p class="muted" style="margin-top:10px; font-size:0.78rem;">Wskazówka: kliknij nagłówek kolumny liczbowej (<strong>Mecze</strong>, <strong>180s</strong>, <strong>Specjalne</strong>, <strong>DW</strong> lub <strong>SUMA PKT</strong>), aby posortować tabelę według wybranej kategorii.</p>
+        <p class="muted" style="margin-top:10px; font-size:0.78rem;">Wskazówka: kliknij nagłówek kolumny liczbowej (<strong>% Traf.</strong>, <strong>Mecze</strong>, <strong>180s</strong>, <strong>Specjalne</strong>, <strong>DW</strong> lub <strong>SUMA PKT</strong>), aby posortować tabelę. Kolumna <strong>% Traf.</strong> pokazuje odsetek trafionych zwycięzców spotkań (bez 180-tek i bez wymogu dokładnego wyniku) spośród wytypowanych i zakończonych meczów.</p>
       </div>
     </div>
 
@@ -435,6 +438,16 @@
       <div class="card">
         <h2>👀 Podgląd typów innych graczy</h2>
         <p class="muted" style="margin-bottom:12px;">Typy innych uczestników odblokowują się automatycznie w momencie startu lub zablokowania meczu przez Admina.</p>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Runda</label>
+            <select id="inspectFilterRound" onchange="onInspectRoundChange()"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Dzień i sesja</label>
+            <select id="inspectFilterSession" onchange="populateInspectionSelect()"></select>
+          </div>
+        </div>
         <div class="form-group">
           <label>Wybierz mecz do podglądu</label>
           <select id="inspectMatchSelect" onchange="renderMatchInspection()"></select>
@@ -453,6 +466,7 @@
           <li><strong>Bonus za bliski wynik w <em>Best of 7</em>:</strong> dodatkowe <strong>+1 pkt</strong> (łącznie <strong>2 pkt</strong> za wynik), jeśli trafisz zwycięzcę, a różnica wynosi dokładnie 1 set (np. typ <code>4:3</code> przy wyniku <code>4:2</code>, <code>4:1</code> przy <code>4:2</code> albo <code>4:0</code> przy <code>4:1</code>). Nietrafiony zwycięzca (np. <code>4:3</code> przy <code>3:4</code>) daje <strong>0 pkt</strong>.</li>
           <li><strong>Więcej rzuconych 180-tek (zawodnik):</strong> <strong>+2 pkt</strong> za trafienie, który z graczy rzuci więcej maxów.</li>
           <li><strong>Więcej rzuconych 180-tek (remis):</strong> <strong>+4 pkt</strong> w <em>Best of 5</em> oraz <strong>+5 pkt</strong> w <em>Best of 7</em>.</li>
+          <li><strong>Statystyka <code>% Traf.</code> w tabeli:</strong> procent trafionych zwycięzców spotkań (liczy się każdy trafiony zwycięzca, niezależnie od dokładnego wyniku setowego; nie uwzględnia 180-tek). Wartość wyliczana jest wyłącznie z zakończonych meczów, w których gracz wytypował wynik setowy, w obrębie aktualnie zaznaczonych rund.</li>
           <li><strong>Zakład Specjalny (Polacy na MŚ – Krzysztof Ratajski, Sebastian Białecki, Dawid Herberg):</strong>
             <strong>+2 pkt</strong> za wytypowanie Polaka, który zajdzie najdalej (lub remisu, jeśli najlepsi odpadną w tej samej rundzie) oraz <strong>+2 pkt</strong> za trafienie rundy, do której dotrze (łącznie do <strong>+4 pkt</strong>).
           </li>
@@ -493,13 +507,20 @@
 
       <div class="card">
         <h2>🔒 Masowa blokada sesji</h2>
-        <p class="muted" style="margin-bottom:10px;">Zablokuj lub odblokuj wszystkie mecze wybranej sesji jednym kliknięciem.</p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <div style="flex:1; min-width:250px;">
+        <p class="muted" style="margin-bottom:10px;">Wybierz rundę (opcjonalnie) i sesję, aby zablokować lub odblokować mecze jednym kliknięciem.</p>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Filtruj rundę</label>
+            <select id="adminLockFilterRound" onchange="renderAdminLockSessions()"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Sesja</label>
             <select id="adminSessionSelect"></select>
           </div>
-          <button class="gold" onclick="adminLockSession(true)">Zablokuj całą sesję</button>
-          <button class="secondary" onclick="adminLockSession(false)">Odblokuj sesję</button>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="gold" id="adminLockSessionBtn" onclick="adminLockSession(true)">Zablokuj całą sesję</button>
+          <button class="secondary" id="adminUnlockSessionBtn" onclick="adminLockSession(false)">Odblokuj sesję</button>
         </div>
       </div>
 
@@ -555,9 +576,15 @@
 
       <div class="card">
         <h2>📝 Wpisywanie wyników meczów</h2>
-        <div class="form-group" style="max-width:360px;">
-          <label>Filtruj sesję</label>
-          <select id="adminFilterSession" onchange="renderAdminMatches()"></select>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Filtruj rundę</label>
+            <select id="adminFilterRound" onchange="onAdminRoundChange()"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">Filtruj sesję</label>
+            <select id="adminFilterSession" onchange="renderAdminMatches()"></select>
+          </div>
         </div>
         <div id="adminMatchesContainer"></div>
       </div>
@@ -651,6 +678,10 @@
       .replace(/'/g, '&#39;');
   }
 
+  function formatPct(val) {
+    return `${val.toFixed(1).replace('.', ',')}%`;
+  }
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -668,6 +699,34 @@
 
   function isMatchLocked(m) {
     return m.is_locked || new Date() >= new Date(m.start_time);
+  }
+
+  function getUniqueRounds() {
+    return [...new Set(allMatches.map(m => m.round_name))];
+  }
+
+  function getUniqueSessions(matchesList) {
+    return [...new Set(matchesList.map(m => `${m.session_date} | ${m.session_name}`))];
+  }
+
+  function populateRoundDropdown(selectId, allLabel) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return 'ALL';
+    const prev = sel.value || 'ALL';
+    const opts = ['ALL', ...getUniqueRounds()];
+    sel.innerHTML = opts.map(r => `<option value="${escapeHtml(r)}">${r === 'ALL' ? allLabel : escapeHtml(r)}</option>`).join('');
+    sel.value = opts.includes(prev) ? prev : 'ALL';
+    return sel.value;
+  }
+
+  function populateSessionDropdown(selectId, matchesList, allLabel) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return 'ALL';
+    const prev = sel.value || 'ALL';
+    const opts = ['ALL', ...getUniqueSessions(matchesList)];
+    sel.innerHTML = opts.map(s => `<option value="${escapeHtml(s)}">${s === 'ALL' ? allLabel : escapeHtml(s)}</option>`).join('');
+    sel.value = opts.includes(prev) ? prev : 'ALL';
+    return sel.value;
   }
 
   function getRoundKey(roundName) {
@@ -745,20 +804,31 @@
   }
 
   function calcMatchPoints(pred, match) {
-    if (!pred || !match.actual_score) return { scorePts: 0, pts180: 0, exact: false, close: false };
+    if (!pred || !match.actual_score) {
+      return { scorePts: 0, pts180: 0, exact: false, close: false, winnerHit: false, hasScorePred: false };
+    }
     const isBo7 = Number(match.best_of) === 7;
     let scorePts = 0;
     let exact = false;
     let close = false;
-    if (pred.pred_score) {
-      if (pred.pred_score === match.actual_score) {
-        scorePts = isBo7 ? 4 : 3;
-        exact = true;
-      } else {
-        const [p1, p2] = pred.pred_score.split(':').map(Number);
-        const [a1, a2] = match.actual_score.split(':').map(Number);
-        if (Math.sign(p1 - p2) === Math.sign(a1 - a2)) {
+    let winnerHit = false;
+    let hasScorePred = false;
+    const ps = pred.pred_score ? String(pred.pred_score).trim() : '';
+    const as = match.actual_score ? String(match.actual_score).trim() : '';
+    if (/^\d+:\d+$/.test(ps) && /^\d+:\d+$/.test(as)) {
+      const [p1, p2] = ps.split(':').map(Number);
+      const [a1, a2] = as.split(':').map(Number);
+      const actualSign = Math.sign(a1 - a2);
+      const predSign = Math.sign(p1 - p2);
+      if (actualSign !== 0 && predSign !== 0) {
+        hasScorePred = true;
+        if (ps === as) {
+          scorePts = isBo7 ? 4 : 3;
+          exact = true;
+          winnerHit = true;
+        } else if (predSign === actualSign) {
           scorePts = 1;
+          winnerHit = true;
           if (isBo7 && Math.abs((p1 + p2) - (a1 + a2)) === 1) {
             scorePts += 1;
             close = true;
@@ -770,7 +840,7 @@
     if (pred.pred_180 && match.actual_180 && pred.pred_180 === match.actual_180) {
       pts180 = match.actual_180 === 'DRAW' ? (isBo7 ? 5 : 4) : 2;
     }
-    return { scorePts, pts180, exact, close };
+    return { scorePts, pts180, exact, close, winnerHit, hasScorePred };
   }
 
   function calcSpecialPointsFiltered(prof, incChamp, incPlPlayer, incPlRound) {
@@ -897,7 +967,7 @@
     populateFilters();
     renderMatches();
     renderLeaderboard();
-    populateInspectionSelect();
+    populateInspectionFilters();
     if (currentProfile.is_admin) renderAdminPanel();
   }
 
@@ -927,16 +997,8 @@
   }
 
   function populateFilters() {
-    const rounds = ['ALL', ...new Set(allMatches.map(m => m.round_name))];
-    const sessions = ['ALL', ...new Set(allMatches.map(m => `${m.session_date} | ${m.session_name}`))];
-    const rSel = document.getElementById('filterRound');
-    const prevR = rSel.value || 'ALL';
-    rSel.innerHTML = rounds.map(r => `<option value="${escapeHtml(r)}">${r === 'ALL' ? 'Wszystkie rundy' : escapeHtml(r)}</option>`).join('');
-    rSel.value = rounds.includes(prevR) ? prevR : 'ALL';
-    const sSel = document.getElementById('filterSession');
-    const prevS = sSel.value || 'ALL';
-    sSel.innerHTML = sessions.map(s => `<option value="${escapeHtml(s)}">${s === 'ALL' ? 'Wszystkie sesje' : escapeHtml(s)}</option>`).join('');
-    sSel.value = sessions.includes(prevS) ? prevS : 'ALL';
+    populateRoundDropdown('filterRound', 'Wszystkie rundy');
+    populateSessionDropdown('filterSession', allMatches, 'Wszystkie sesje');
   }
 
   function renderMatches() {
@@ -1120,6 +1182,7 @@
 
     const rows = allProfiles.map(prof => {
       let scorePts = 0, pts180 = 0, exactCount = 0;
+      let winnerHits = 0, winnerPreds = 0;
       if (hasMatches) {
         allPredictions.filter(p => p.user_id === prof.id).forEach(p => {
           const m = activeMatchMap[p.match_id];
@@ -1128,14 +1191,20 @@
           scorePts += res.scorePts;
           pts180 += res.pts180;
           if (res.exact) exactCount++;
+          if (res.hasScorePred) {
+            winnerPreds++;
+            if (res.winnerHit) winnerHits++;
+          }
         });
       }
       const sp = calcSpecialPointsFiltered(prof, incChamp, incPlPlayer, incPlRound);
+      const winPct = winnerPreds > 0 ? (winnerHits / winnerPreds) * 100 : -1;
       return {
         username: prof.username,
         champion_pick: prof.champion_pick,
         best_polish_player: prof.best_polish_player,
         best_polish_round: prof.best_polish_round,
+        winnerHits, winnerPreds, winPct,
         scorePts, pts180, exactCount,
         specialPts: sp.sum,
         total: scorePts + pts180 + sp.sum
@@ -1143,15 +1212,22 @@
     });
 
     let effectiveSort = leaderboardSort;
-    if (!hasMatches && ['scorePts', 'pts180', 'exactCount'].includes(effectiveSort)) effectiveSort = 'total';
+    if (!hasMatches && ['winPct', 'scorePts', 'pts180', 'exactCount'].includes(effectiveSort)) effectiveSort = 'total';
     if (!(hasMatches && hasSpecial) && effectiveSort === 'specialPts') effectiveSort = 'total';
 
-    rows.sort((a, b) =>
-      (b[effectiveSort] - a[effectiveSort]) ||
-      (b.total - a.total) ||
-      (b.exactCount - a.exactCount) ||
-      a.username.localeCompare(b.username, 'pl')
-    );
+    rows.sort((a, b) => {
+      if (effectiveSort === 'winPct') {
+        return (b.winPct - a.winPct) ||
+          (b.winnerHits - a.winnerHits) ||
+          (b.total - a.total) ||
+          (b.exactCount - a.exactCount) ||
+          a.username.localeCompare(b.username, 'pl');
+      }
+      return (b[effectiveSort] - a[effectiveSort]) ||
+        (b.total - a.total) ||
+        (b.exactCount - a.exactCount) ||
+        a.username.localeCompare(b.username, 'pl');
+    });
 
     const headingEl = document.getElementById('leaderboardHeading');
     const summaryEl = document.getElementById('leaderboardSummary');
@@ -1198,8 +1274,17 @@
     const leaderEl = document.getElementById('leaderboardLeader');
     const sortUnit = effectiveSort === 'exactCount' ? ' DW' : ' pkt';
     const sortLabels = { total: 'Lider', scorePts: 'Najwięcej za mecze', pts180: 'Król 180-tek', specialPts: 'Lider specjalnych', exactCount: 'Najwięcej DW' };
-    if (!rows.length || rows[0][effectiveSort] <= 0 || isNoneSelected) {
+    if (!rows.length || isNoneSelected || (effectiveSort === 'winPct' ? (rows[0].winnerPreds === 0 || rows[0].winnerHits === 0) : rows[0][effectiveSort] <= 0)) {
       leaderEl.style.display = 'none';
+    } else if (effectiveSort === 'winPct') {
+      const topPct = rows[0].winPct;
+      const topHits = rows[0].winnerHits;
+      const leaders = rows.filter(r => r.winnerPreds > 0 && Math.abs(r.winPct - topPct) < 1e-9 && r.winnerHits === topHits);
+      const fmtPct = formatPct(topPct);
+      leaderEl.style.display = 'inline-block';
+      leaderEl.textContent = leaders.length === 1
+        ? `🥇 Najwyższa skuteczność: ${leaders[0].username} (${fmtPct})`
+        : `🥇 Remis (Skuteczność): ${leaders.map(l => l.username).join(', ')} (${fmtPct})`;
     } else {
       const topVal = rows[0][effectiveSort];
       const topExact = rows[0].exactCount;
@@ -1213,6 +1298,9 @@
     const sortArrow = col => effectiveSort === col ? ' ▼' : '';
     const sortCls = col => effectiveSort === col ? 'num sortable sort-active' : 'num sortable';
     const headCols = ['<th>#</th>', '<th>Gracz</th>'];
+    if (hasMatches) {
+      headCols.push(`<th class="${sortCls('winPct')}" onclick="setLeaderboardSort('winPct')" title="Procent trafionych zwycięzców spośród wytypowanych i zakończonych meczów (bez 180-tek)">% Traf.${sortArrow('winPct')}</th>`);
+    }
     if (incChamp) headCols.push('<th>Mistrz Świata</th>');
     if (hasPolish) {
       const plHeader = (incPlPlayer && incPlRound) ? 'Zakład Specjalny PL' : (incPlPlayer ? 'Najlepszy Polak (kto)' : 'Najlepszy Polak (runda)');
@@ -1239,8 +1327,16 @@
     }
 
     tbody.innerHTML = rows.map((r, i) => {
-      const rank = (!isNoneSelected && r[effectiveSort] > 0) ? (medals[i] || `${i + 1}.`) : `${i + 1}.`;
+      const hasPositive = effectiveSort === 'winPct' ? (r.winnerPreds > 0 && r.winnerHits > 0) : (r[effectiveSort] > 0);
+      const rank = (!isNoneSelected && hasPositive) ? (medals[i] || `${i + 1}.`) : `${i + 1}.`;
       const cells = [`<td><strong>${rank}</strong></td>`, `<td><strong>${escapeHtml(r.username)}</strong></td>`];
+      if (hasMatches) {
+        if (r.winnerPreds > 0) {
+          cells.push(`<td class="num win-pct-cell" title="${r.winnerHits} trafionych zwycięzców na ${r.winnerPreds} wytypowanych i zakończonych meczów"><span class="win-pct-val">${formatPct(r.winPct)}</span><span class="win-pct-sub">${r.winnerHits}/${r.winnerPreds}</span></td>`);
+        } else {
+          cells.push('<td class="num muted">—</td>');
+        }
+      }
       if (incChamp) {
         const cPts = CHAMPION_MAP[r.champion_pick];
         let champHtml = 'Brak';
@@ -1281,18 +1377,61 @@
     }).join('');
   }
 
+  function populateInspectionFilters() {
+    const fRound = populateRoundDropdown('inspectFilterRound', 'Wszystkie rundy');
+    const roundMatches = allMatches.filter(m => fRound === 'ALL' || m.round_name === fRound);
+    populateSessionDropdown('inspectFilterSession', roundMatches, 'Wszystkie sesje');
+    populateInspectionSelect();
+  }
+
+  function onInspectRoundChange() {
+    const fRound = document.getElementById('inspectFilterRound').value || 'ALL';
+    const roundMatches = allMatches.filter(m => fRound === 'ALL' || m.round_name === fRound);
+    populateSessionDropdown('inspectFilterSession', roundMatches, 'Wszystkie sesje');
+    populateInspectionSelect();
+  }
+
   function populateInspectionSelect() {
-    document.getElementById('inspectMatchSelect').innerHTML = allMatches.map(m => {
+    const fRound = document.getElementById('inspectFilterRound').value || 'ALL';
+    const fSession = document.getElementById('inspectFilterSession').value || 'ALL';
+    const sel = document.getElementById('inspectMatchSelect');
+    const prev = sel.value;
+
+    const filtered = allMatches.filter(m => {
+      if (fRound !== 'ALL' && m.round_name !== fRound) return false;
+      if (fSession !== 'ALL' && `${m.session_date} | ${m.session_name}` !== fSession) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      sel.innerHTML = '<option value="">-- Brak meczów dla wybranych filtrów --</option>';
+      renderMatchInspection();
+      return;
+    }
+
+    sel.innerHTML = filtered.map(m => {
       const status = m.actual_score ? `[Wynik: ${m.actual_score}]` : (isMatchLocked(m) ? '[Zablokowany]' : '[Otwarty – ukryte]');
-      return `<option value="${m.id}">${escapeHtml(m.session_date)} | ${escapeHtml(m.player1)} vs ${escapeHtml(m.player2)} ${escapeHtml(status)}</option>`;
+      return `<option value="${m.id}">${escapeHtml(m.round_name)} | ${escapeHtml(m.session_date)} | ${escapeHtml(m.player1)} vs ${escapeHtml(m.player2)} ${escapeHtml(status)}</option>`;
     }).join('');
+
+    const ids = filtered.map(m => String(m.id));
+    sel.value = ids.includes(prev) ? prev : ids[0];
+    renderMatchInspection();
   }
 
   function renderMatchInspection() {
-    const matchId = Number(document.getElementById('inspectMatchSelect').value);
-    const m = allMatches.find(x => x.id === matchId);
+    const rawVal = document.getElementById('inspectMatchSelect').value;
     const out = document.getElementById('inspectMatchResult');
-    if (!m) return;
+    if (!rawVal) {
+      out.innerHTML = '<p class="muted">Brak meczów spełniających wybrane filtry.</p>';
+      return;
+    }
+    const matchId = Number(rawVal);
+    const m = allMatches.find(x => x.id === matchId);
+    if (!m) {
+      out.innerHTML = '<p class="muted">Brak meczów spełniających wybrane filtry.</p>';
+      return;
+    }
     if (!isMatchLocked(m)) {
       out.innerHTML = '<p class="muted">⏳ Ten mecz jeszcze się nie rozpoczął. Typy innych graczy pojawią się po starcie meczu.</p>';
       return;
@@ -1320,18 +1459,60 @@
     document.getElementById('adminOfficialChampion').value = settings.official_champion || '';
     document.getElementById('adminPolishPlayer').value = settings.official_polish_player || '';
     document.getElementById('adminPolishRound').value = settings.official_polish_round || '';
-    const sessions = [...new Set(allMatches.map(m => `${m.session_date} | ${m.session_name}`))];
-    document.getElementById('adminSessionSelect').innerHTML = sessions.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    const af = document.getElementById('adminFilterSession');
-    const prev = af.value || sessions[0] || 'ALL';
-    af.innerHTML = `<option value="ALL">Wszystkie sesje</option>` + sessions.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    af.value = (prev === 'ALL' || sessions.includes(prev)) ? prev : (sessions[0] || 'ALL');
+
+    populateRoundDropdown('adminLockFilterRound', 'Wszystkie rundy');
+    renderAdminLockSessions();
+
+    const adminRound = populateRoundDropdown('adminFilterRound', 'Wszystkie rundy');
+    const roundMatches = allMatches.filter(m => adminRound === 'ALL' || m.round_name === adminRound);
+    populateSessionDropdown('adminFilterSession', roundMatches, 'Wszystkie sesje');
+    renderAdminMatches();
+  }
+
+  function renderAdminLockSessions() {
+    const roundFilter = document.getElementById('adminLockFilterRound').value || 'ALL';
+    const sel = document.getElementById('adminSessionSelect');
+    const prev = sel.value;
+    const filtered = allMatches.filter(m => roundFilter === 'ALL' || m.round_name === roundFilter);
+    const sessionStats = new Map();
+    filtered.forEach(m => {
+      const key = `${m.session_date} | ${m.session_name}`;
+      if (!sessionStats.has(key)) sessionStats.set(key, { total: 0, locked: 0 });
+      const st = sessionStats.get(key);
+      st.total++;
+      if (isMatchLocked(m)) st.locked++;
+    });
+
+    const entries = [...sessionStats.entries()];
+    const lockBtn = document.getElementById('adminLockSessionBtn');
+    const unlockBtn = document.getElementById('adminUnlockSessionBtn');
+    if (!entries.length) {
+      sel.innerHTML = '<option value="">-- Brak sesji dla wybranej rundy --</option>';
+      if (lockBtn) lockBtn.disabled = true;
+      if (unlockBtn) unlockBtn.disabled = true;
+      return;
+    }
+
+    sel.innerHTML = entries.map(([key, st]) =>
+      `<option value="${escapeHtml(key)}">${escapeHtml(key)} (${st.locked}/${st.total} zabl.)</option>`
+    ).join('');
+    const keys = entries.map(([k]) => k);
+    sel.value = keys.includes(prev) ? prev : keys[0];
+    if (lockBtn) lockBtn.disabled = false;
+    if (unlockBtn) unlockBtn.disabled = false;
+  }
+
+  function onAdminRoundChange() {
+    const adminRound = document.getElementById('adminFilterRound').value || 'ALL';
+    const roundMatches = allMatches.filter(m => adminRound === 'ALL' || m.round_name === adminRound);
+    populateSessionDropdown('adminFilterSession', roundMatches, 'Wszystkie sesje');
     renderAdminMatches();
   }
 
   async function adminToggleOutright() {
     const next = !settings.outright_locked;
-    await sb.from('tournament_settings').update({ outright_locked: next }).eq('id', 1);
+    const { error } = await sb.from('tournament_settings').update({ outright_locked: next }).eq('id', 1);
+    if (error) return showToast('❌ Błąd zmiany blokady zakładów długoterminowych.');
     showToast(next ? '🔒 Zablokowano zakłady długoterminowe' : '🔓 Odblokowano zakłady długoterminowe');
     await loadAllData();
   }
@@ -1340,7 +1521,8 @@
     const official_champion = document.getElementById('adminOfficialChampion').value || null;
     const official_polish_player = document.getElementById('adminPolishPlayer').value || null;
     const official_polish_round = document.getElementById('adminPolishRound').value || null;
-    await sb.from('tournament_settings').update({ official_champion, official_polish_player, official_polish_round }).eq('id', 1);
+    const { error } = await sb.from('tournament_settings').update({ official_champion, official_polish_player, official_polish_round }).eq('id', 1);
+    if (error) return showToast('❌ Błąd zapisywania wyników zakładów specjalnych.');
     showToast('🏆 Zapisano wyniki zakładów specjalnych, tabela przeliczona!');
     await loadAllData();
   }
@@ -1348,9 +1530,24 @@
   async function adminLockSession(lockState) {
     const val = document.getElementById('adminSessionSelect').value;
     if (!val) return;
-    const [session_date, session_name] = val.split(' | ');
-    await sb.from('matches').update({ is_locked: lockState }).eq('session_date', session_date).eq('session_name', session_name);
-    showToast(lockState ? '🔒 Zablokowano sesję' : '🔓 Odblokowano sesję');
+    const sepIdx = val.indexOf(' | ');
+    if (sepIdx === -1) return;
+    const session_date = val.slice(0, sepIdx);
+    const session_name = val.slice(sepIdx + 3);
+    const roundFilter = document.getElementById('adminLockFilterRound').value || 'ALL';
+
+    let query = sb.from('matches')
+      .update({ is_locked: lockState })
+      .eq('session_date', session_date)
+      .eq('session_name', session_name);
+    if (roundFilter !== 'ALL') {
+      query = query.eq('round_name', roundFilter);
+    }
+
+    const { error } = await query;
+    if (error) return showToast('❌ Błąd aktualizacji blokady sesji.');
+    const roundNote = roundFilter !== 'ALL' ? ` (${roundFilter})` : '';
+    showToast(lockState ? `🔒 Zablokowano sesję${roundNote}` : `🔓 Odblokowano sesję${roundNote}`);
     await loadAllData();
   }
 
@@ -1374,9 +1571,19 @@
   }
 
   function renderAdminMatches() {
-    const filter = document.getElementById('adminFilterSession').value;
-    const list = allMatches.filter(m => filter === 'ALL' || `${m.session_date} | ${m.session_name}` === filter);
-    document.getElementById('adminMatchesContainer').innerHTML = list.map(m => {
+    const roundFilter = document.getElementById('adminFilterRound').value || 'ALL';
+    const sessionFilter = document.getElementById('adminFilterSession').value || 'ALL';
+    const list = allMatches.filter(m => {
+      if (roundFilter !== 'ALL' && m.round_name !== roundFilter) return false;
+      if (sessionFilter !== 'ALL' && `${m.session_date} | ${m.session_name}` !== sessionFilter) return false;
+      return true;
+    });
+    const container = document.getElementById('adminMatchesContainer');
+    if (!list.length) {
+      container.innerHTML = '<p class="muted">Brak meczów spełniających wybrane filtry.</p>';
+      return;
+    }
+    container.innerHTML = list.map(m => {
       const scoreOpts = getScoreOptions(m.best_of);
       const w180Label = m.actual_180 === 'P1' ? m.player1 : m.actual_180 === 'P2' ? m.player2 : (m.actual_180 === 'DRAW' ? 'Remis' : '—');
       const savedBadge = (m.actual_score || m.actual_180)
@@ -1415,7 +1622,8 @@
   }
 
   async function adminToggleMatchLock(matchId, lockState) {
-    await sb.from('matches').update({ is_locked: lockState }).eq('id', matchId);
+    const { error } = await sb.from('matches').update({ is_locked: lockState }).eq('id', matchId);
+    if (error) return showToast('❌ Błąd zmiany blokady meczu.');
     showToast(lockState ? '🔒 Mecz zablokowany' : '🔓 Mecz odblokowany');
     await loadAllData();
   }
@@ -1425,7 +1633,8 @@
     const actual_180 = document.getElementById(`adm_180_${matchId}`).value || null;
     const updateObj = { actual_score, actual_180 };
     if (actual_score) updateObj.is_locked = true;
-    await sb.from('matches').update(updateObj).eq('id', matchId);
+    const { error } = await sb.from('matches').update(updateObj).eq('id', matchId);
+    if (error) return showToast('❌ Błąd zapisywania wyniku meczu.');
     showToast('✅ Wynik zapisany, tabela przeliczona!');
     await loadAllData();
   }
