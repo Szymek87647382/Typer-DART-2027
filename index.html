@@ -450,7 +450,7 @@
         <ul style="padding-left:20px; display:grid; gap:8px; margin-top:10px;">
           <li><strong>Dokładny wynik setowy meczu:</strong> <strong>+3 pkt</strong> w <em>Best of 5</em> (1. i 2. Runda) oraz <strong>+4 pkt</strong> w <em>Best of 7</em> (3. i 4. Runda).</li>
           <li><strong>Trafiony zwycięzca meczu (inny wynik setowy):</strong> <strong>+1 pkt</strong>.</li>
-          <li><strong>Bonus za bliski wynik w <em>Best of 7</em>:</strong> dodatkowe <strong>+1 pkt</strong> (łącznie <strong>2 pkt</strong> za wynik), jeśli trafisz zwycięzcę, a suma setów różni się o 1 (np. typ <code>4:3</code> przy wyniku <code>4:2</code>, albo <code>4:1</code> przy <code>4:0</code>). Nietrafiony zwycięzca (np. <code>4:3</code> przy <code>3:4</code>) daje <strong>0 pkt</strong>.</li>
+          <li><strong>Bonus za bliski wynik w <em>Best of 7</em>:</strong> dodatkowe <strong>+1 pkt</strong> (łącznie <strong>2 pkt</strong> za wynik), jeśli trafisz zwycięzcę, a różnica wynosi dokładnie 1 set (np. typ <code>4:3</code> przy wyniku <code>4:2</code>, <code>4:1</code> przy <code>4:2</code> albo <code>4:0</code> przy <code>4:1</code>). Nietrafiony zwycięzca (np. <code>4:3</code> przy <code>3:4</code>) daje <strong>0 pkt</strong>.</li>
           <li><strong>Więcej rzuconych 180-tek (zawodnik):</strong> <strong>+2 pkt</strong> za trafienie, który z graczy rzuci więcej maxów.</li>
           <li><strong>Więcej rzuconych 180-tek (remis):</strong> <strong>+4 pkt</strong> w <em>Best of 5</em> oraz <strong>+5 pkt</strong> w <em>Best of 7</em>.</li>
           <li><strong>Zakład Specjalny (Polacy na MŚ – Krzysztof Ratajski, Sebastian Białecki, Dawid Herberg):</strong>
@@ -771,8 +771,6 @@
       pts180 = match.actual_180 === 'DRAW' ? (isBo7 ? 5 : 4) : 2;
     }
     return { scorePts, pts180, exact, close };
-  }
-    return { scorePts, pts180, exact };
   }
 
   function calcSpecialPointsFiltered(prof, incChamp, incPlPlayer, incPlRound) {
@@ -1348,7 +1346,9 @@
   }
 
   async function adminLockSession(lockState) {
-    const [session_date, session_name] = document.getElementById('adminSessionSelect').value.split(' | ');
+    const val = document.getElementById('adminSessionSelect').value;
+    if (!val) return;
+    const [session_date, session_name] = val.split(' | ');
     await sb.from('matches').update({ is_locked: lockState }).eq('session_date', session_date).eq('session_name', session_name);
     showToast(lockState ? '🔒 Zablokowano sesję' : '🔓 Odblokowano sesję');
     await loadAllData();
