@@ -835,6 +835,21 @@
       </div>
     </div>
 
+    <div class="settings-block">
+      <h3>🔑 Zmiana hasła do konta</h3>
+      <p class="muted">Wpisz nowe hasło (min. 6 znaków) i powtórz je, aby zaktualizować dostęp do swojego konta.</p>
+      <div class="form-group" style="margin-top:10px; margin-bottom:10px;">
+        <label>Nowe hasło</label>
+        <input type="password" id="newPassInput" placeholder="Min. 6 znaków" autocomplete="new-password" />
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Powtórz nowe hasło</label>
+        <input type="password" id="newPassConfirm" placeholder="Powtórz hasło" autocomplete="new-password" />
+      </div>
+      <div id="passChangeMsg" style="margin-bottom:10px;"></div>
+      <button id="changePassBtn" onclick="changeAccountPassword()">Zapisz nowe hasło</button>
+    </div>
+    
     <div class="modal-footer" style="justify-content:space-between;">
       <button class="secondary" onclick="reopenPlatformGuideFromSettings()">📱 Instrukcja Android / iOS / Windows</button>
       <button onclick="closeSettingsModal()">Gotowe</button>
@@ -1223,6 +1238,39 @@
   }
 
   function closeSettingsModal() {
+    async function changeAccountPassword() {
+    const p1 = document.getElementById('newPassInput').value;
+    const p2 = document.getElementById('newPassConfirm').value;
+    const msgEl = document.getElementById('passChangeMsg');
+    const btn = document.getElementById('changePassBtn');
+    msgEl.innerHTML = '';
+
+    if (p1.length < 6) {
+      msgEl.innerHTML = '<div class="alert-err" style="margin-bottom:0;">Hasło musi mieć minimum 6 znaków.</div>';
+      return;
+    }
+    if (p1 !== p2) {
+      msgEl.innerHTML = '<div class="alert-err" style="margin-bottom:0;">Wpisane hasła nie są identyczne.</div>';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Zapisywanie...';
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    btn.disabled = false;
+    btn.textContent = 'Zapisz nowe hasło';
+
+    if (error) {
+      msgEl.innerHTML = `<div class="alert-err" style="margin-bottom:0;">Nie udało się zmienić hasła: ${escapeHtml(error.message)}</div>`;
+      return;
+    }
+
+    document.getElementById('newPassInput').value = '';
+    document.getElementById('newPassConfirm').value = '';
+    msgEl.innerHTML = '<div class="ok-note" style="margin-bottom:0;">✅ Hasło zostało zmienione! Od teraz loguj się nowym hasłem.</div>';
+    showToast('✅ Hasło zostało zmienione!');
+  }
+    
     document.getElementById('settingsModal').classList.remove('open');
   }
 
