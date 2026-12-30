@@ -2510,6 +2510,40 @@
     await loadAllData();
   }
 
+  async function changeAccountPassword() {
+    const p1 = document.getElementById('newPassInput').value;
+    const p2 = document.getElementById('newPassConfirm').value;
+    const msgEl = document.getElementById('passChangeMsg');
+    const btn = document.getElementById('changePassBtn');
+    msgEl.innerHTML = '';
+
+    if (p1.length < 6) {
+      msgEl.innerHTML = '<div class="alert-err" style="margin-bottom:0;">Hasło musi mieć minimum 6 znaków.</div>';
+      return;
+    }
+    if (p1 !== p2) {
+      msgEl.innerHTML = '<div class="alert-err" style="margin-bottom:0;">Wpisane hasła nie są identyczne.</div>';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Zapisywanie...';
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    btn.disabled = false;
+    btn.textContent = 'Zapisz nowe hasło';
+
+    if (error) {
+      msgEl.innerHTML = `<div class="alert-err" style="margin-bottom:0;">Nie udało się zmienić hasła: ${escapeHtml(error.message)}</div>`;
+      return;
+    }
+
+    document.getElementById('newPassInput').value = '';
+    document.getElementById('newPassConfirm').value = '';
+    msgEl.innerHTML = '<div class="ok-note" style="margin-bottom:0;">✅ Hasło zostało zmienione! Od teraz loguj się nowym hasłem.</div>';
+    showToast('✅ Hasło zostało zmienione!');
+  }
+
+  init();
   init();
 </script>
 </body>
