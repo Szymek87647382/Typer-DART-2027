@@ -520,6 +520,27 @@
         <button id="saveOutrightsBtn" onclick="saveOutrightPicks()">Zapisz zakłady długoterminowe</button>
       </div>
 
+      <div class="card">
+        <div class="session-header" style="margin-bottom:12px;">
+          <div>
+            <h2>🔥 Dodatkowe typy od ćwierćfinałów (Mistrz + Para finałowa)</h2>
+            <p class="muted">Zamykane przed startem ćwierćfinałów. Nie nadpisują Twojego typu sprzed turnieju.</p>
+          </div>
+          <span id="qfOutrightStatusBadge" class="pill pill-open">Otwarte</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">1. Mistrz świata (3–19 pkt)</label>
+            <select id="qfChampionSelect"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:5px;">2. Para finałowa (3–20 pkt)</label>
+            <select id="finalPairSelect"></select>
+          </div>
+        </div>
+        <button id="saveQfOutrightsBtn" onclick="saveQfOutrightPicks()">Zapisz typy od ćwierćfinałów</button>
+      </div>
+
       <div class="card" style="padding:12px 18px;">
         <div class="grid-3">
           <div>
@@ -660,6 +681,24 @@
           </div>
         </div>
         <button style="margin-top:12px;" onclick="adminSaveSpecialResults()">Zapisz wyniki zakładów specjalnych</button>
+      </div>
+
+      <div class="card">
+        <h2>🔥 Admin: Typy od ćwierćfinałów (Mistrz + Para finałowa)</h2>
+        <div style="margin: 12px 0;">
+          <button id="toggleQfOutrightBtn" onclick="adminToggleQfOutright()"></button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="muted">Oficjalny Mistrz świata (QF)</label>
+            <select id="adminOfficialQfChampion" style="margin-top:5px;"></select>
+          </div>
+          <div>
+            <label class="muted">Oficjalna para finałowa</label>
+            <select id="adminOfficialFinalPair" style="margin-top:5px;"></select>
+          </div>
+        </div>
+        <button style="margin-top:12px;" onclick="adminSaveQfSpecialResults()">Zapisz wyniki (QF)</button>
       </div>
 
       <div class="card">
@@ -908,7 +947,39 @@
     'Finał',
     'Zwycięzca MŚ'
   ];
+  
+  const QF_CHAMPION_OPTIONS = [
+    { name: 'Luke Littler', pts: 3 },
+    { name: 'Luke Humphries', pts: 5 },
+    { name: 'Gary Anderson', pts: 6 },
+    { name: 'Ross Smith', pts: 7 },
+    { name: 'Rob Cross', pts: 9 },
+    { name: 'Ryan Joyce', pts: 14 },
+    { name: 'Alan Soutar', pts: 15 },
+    { name: 'Andrew Gilding', pts: 19 }
+  ];
+  const QF_CHAMPION_MAP = Object.fromEntries(QF_CHAMPION_OPTIONS.map(c => [c.name, c.pts]));
 
+  const FINAL_PAIR_OPTIONS = [
+    { name: 'Littler – Anderson', pts: 3 },
+    { name: 'Littler – Smith', pts: 4 },
+    { name: 'Humphries – Anderson', pts: 6 },
+    { name: 'Humphries – Smith', pts: 7 },
+    { name: 'Littler – Joyce', pts: 8 },
+    { name: 'Littler – Soutar', pts: 9 },
+    { name: 'Cross – Anderson', pts: 10 },
+    { name: 'Cross – Smith', pts: 11 },
+    { name: 'Humphries – Joyce', pts: 11 },
+    { name: 'Humphries – Soutar', pts: 12 },
+    { name: 'Gilding – Anderson', pts: 14 },
+    { name: 'Cross – Joyce', pts: 15 },
+    { name: 'Cross – Soutar', pts: 15 },
+    { name: 'Gilding – Smith', pts: 16 },
+    { name: 'Gilding – Joyce', pts: 20 },
+    { name: 'Gilding – Soutar', pts: 20 }
+  ];
+  const FINAL_PAIR_MAP = Object.fromEntries(FINAL_PAIR_OPTIONS.map(c => [c.name, c.pts]));
+  
   const STANDARD_ROUNDS = [
     { key: 'r64', label: '1/64 (1. Runda)' },
     { key: 'r32', label: '1/32 (2. Runda)' },
@@ -1711,7 +1782,14 @@
       ? (CHAMPION_MAP[settings.official_champion] || 0) : 0;
     const plPlayerPts = (incPlPlayer && settings.official_polish_player && prof.best_polish_player === settings.official_polish_player) ? 2 : 0;
     const plRoundPts = (incPlRound && settings.official_polish_round && prof.best_polish_round === settings.official_polish_round) ? 2 : 0;
-    return { champPts, plPlayerPts, plRoundPts, sum: champPts + plPlayerPts + plRoundPts };
+    const qfChampPts = (incChamp && settings.official_qf_champion && prof.qf_champion_pick === settings.official_qf_champion)
+      ? (QF_CHAMPION_MAP[settings.official_qf_champion] || 0) : 0;
+    const finalPairPts = (incChamp && settings.official_final_pair && prof.final_pair_pick === settings.official_final_pair)
+      ? (FINAL_PAIR_MAP[settings.official_final_pair] || 0) : 0;
+    return {
+      champPts, plPlayerPts, plRoundPts, qfChampPts, finalPairPts,
+      sum: champPts + plPlayerPts + plRoundPts + qfChampPts + finalPairPts
+    };
   }
 
   async function init() {
@@ -1746,6 +1824,19 @@
 
     document.getElementById('championRulesList').textContent =
       CHAMPION_OPTIONS.map(c => `${c.name}: ${c.pts} pkt`).join(' • ');
+    document.getElementById('qfChampionSelect').innerHTML =
+      '<option value="">-- Wybierz Mistrza świata --</option>' +
+      QF_CHAMPION_OPTIONS.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.pts} pkt)</option>`).join('');
+    document.getElementById('adminOfficialQfChampion').innerHTML =
+      '<option value="">-- Brak (w trakcie) --</option>' +
+      QF_CHAMPION_OPTIONS.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.pts} pkt)</option>`).join('');
+
+    document.getElementById('finalPairSelect').innerHTML =
+      '<option value="">-- Wybierz parę finałową --</option>' +
+      FINAL_PAIR_OPTIONS.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.pts} pkt)</option>`).join('');
+    document.getElementById('adminOfficialFinalPair').innerHTML =
+      '<option value="">-- Brak (w trakcie) --</option>' +
+      FINAL_PAIR_OPTIONS.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.pts} pkt)</option>`).join('');
 
     const { data: { session } } = await sb.auth.getSession();
     if (session) {
@@ -1832,6 +1923,15 @@
     document.getElementById('saveOutrightsBtn').disabled = settings.outright_locked;
 
     const badge = document.getElementById('outrightStatusBadge');
+    document.getElementById('qfChampionSelect').value = currentProfile.qf_champion_pick || '';
+    document.getElementById('finalPairSelect').value = currentProfile.final_pair_pick || '';
+    document.getElementById('qfChampionSelect').disabled = Boolean(settings.qf_outright_locked);
+    document.getElementById('finalPairSelect').disabled = Boolean(settings.qf_outright_locked);
+    document.getElementById('saveQfOutrightsBtn').disabled = Boolean(settings.qf_outright_locked);
+
+    const qfBadge = document.getElementById('qfOutrightStatusBadge');
+    qfBadge.textContent = settings.qf_outright_locked ? 'Zablokowane' : 'Otwarte';
+    qfBadge.className = 'pill ' + (settings.qf_outright_locked ? 'pill-locked' : 'pill-open');
     badge.textContent = settings.outright_locked ? 'Zablokowane' : 'Otwarte';
     badge.className = 'pill ' + (settings.outright_locked ? 'pill-locked' : 'pill-open');
 
@@ -2332,6 +2432,12 @@
     document.getElementById('adminPolishPlayer').value = settings.official_polish_player || '';
     document.getElementById('adminPolishRound').value = settings.official_polish_round || '';
 
+    const qfBtn = document.getElementById('toggleQfOutrightBtn');
+    qfBtn.textContent = settings.qf_outright_locked ? 'Odblokuj typy QF (Mistrz + Para)' : 'Zablokuj typy QF (Mistrz + Para)';
+    qfBtn.className = settings.qf_outright_locked ? 'secondary' : 'gold';
+    document.getElementById('adminOfficialQfChampion').value = settings.official_qf_champion || '';
+    document.getElementById('adminOfficialFinalPair').value = settings.official_final_pair || '';
+
     populateRoundDropdown('adminLockFilterRound', 'Wszystkie rundy');
     renderAdminLockSessions();
 
@@ -2565,7 +2671,39 @@
       loadAllData();
     }
   });
+
+  async function saveQfOutrightPicks() {
+    const qf_champion_pick = document.getElementById('qfChampionSelect').value || null;
+    const final_pair_pick = document.getElementById('finalPairSelect').value || null;
+    const { error } = await sb.from('profiles')
+      .update({ qf_champion_pick, final_pair_pick })
+      .eq('id', currentUser.id);
+    if (error) return showToast('❌ Błąd zapisu lub typy QF są już zablokowane!');
+    currentProfile.qf_champion_pick = qf_champion_pick;
+    currentProfile.final_pair_pick = final_pair_pick;
+    showToast('✅ Zapisano typy od ćwierćfinałów!');
+    renderLeaderboard();
+  }
+
+  async function adminToggleQfOutright() {
+    const next = !settings.qf_outright_locked;
+    const { error } = await sb.from('tournament_settings').update({ qf_outright_locked: next }).eq('id', 1);
+    if (error) return showToast('❌ Błąd zmiany blokady typów QF.');
+    showToast(next ? '🔒 Zablokowano typy QF' : '🔓 Odblokowano typy QF');
+    await loadAllData();
+  }
+
+  async function adminSaveQfSpecialResults() {
+    const official_qf_champion = document.getElementById('adminOfficialQfChampion').value || null;
+    const official_final_pair = document.getElementById('adminOfficialFinalPair').value || null;
+    const { error } = await sb.from('tournament_settings').update({ official_qf_champion, official_final_pair }).eq('id', 1);
+    if (error) return showToast('❌ Błąd zapisu wyników QF.');
+    showToast('🏆 Zapisano wyniki typów QF!');
+    await loadAllData();
+  }
+  
   init();
+  
   
 </script>
 </body>
