@@ -454,6 +454,7 @@
     <div class="brand">🎯 Typer MŚ PDC 2027 <span class="badge">LIVE</span></div>
     <div class="user-bar" id="userBar" style="display:none;">
       <span id="currentUserLabel"></span>
+      <button class="secondary" onclick="refreshAppData(this)">🔄 Odśwież</button>
       <button class="secondary" onclick="openSettingsModal()">🔔 Ustawienia</button>
       <button class="secondary" onclick="logout()">Wyloguj</button>
     </div>
@@ -2543,8 +2544,29 @@
     showToast('✅ Hasło zostało zmienione!');
   }
 
+  async function refreshAppData(btn) {
+    if (!currentUser || !sb) return;
+    const oldText = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳...';
+    }
+    await loadAllData();
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = oldText || '🔄 Odśwież';
+    }
+    showToast('✅ Dane odświeżone!');
+  }
+
+  // Automatyczne odświeżanie po powrocie do aplikacji z tła (szczególnie ważne na iOS)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && currentUser && sb) {
+      loadAllData();
+    }
+  });
   init();
-  init();
+  
 </script>
 </body>
 </html>
