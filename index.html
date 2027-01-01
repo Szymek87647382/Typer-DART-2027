@@ -2,12 +2,12 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Typer MŚ PDC 2027</title>
 
   <!-- Konfiguracja PWA (Android / iOS / Windows) -->
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#064e3b" />
+  <meta name="theme-color" content="#14284a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -445,7 +445,116 @@
       .platform-grid { grid-template-columns: 1fr; }
       .filter-chip { font-size: 0.8rem; padding: 6px 9px; }
     }
+    /* --- Ciemna kolorystyka (niebieski topbar + delikatna zieleń i czerwień) --- */
+:root {
+  --bg: #0b1017;
+  --surface: #121a24;
+  --surface-2: #182230;
+  --border: #243244;
+  --text: #e6edf5;
+  --muted: #8fa1b5;
+  --accent: #2d8a61;
+  --danger: #b84a4a;
+  --gold: #c49b45;
+}
+
+body {
+  background: #0b1017;
+  color: #e6edf5;
+}
+
+/* Górny pasek: niebieskawy wchodzący w ciemny niebieski */
+header,
+.topbar,
+.header {
+  background: linear-gradient(135deg, #1b3b66 0%, #102440 55%, #0c1726 100%) !important;
+  border-bottom: 1px solid #28456b !important;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+/* Karty i panele */
+.card,
+.match-card,
+.session-card {
+  background: #121a24;
+  border: 1px solid #243244;
+}
+
+/* Normalne rozmiary dla checkboxów i radio (bez rozciągania) */
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto !important;
+  height: auto !important;
+  accent-color: #3a7bd5;
+  cursor: pointer;
+}
+
+/* Delikatny zielony (zapisz / otwarte / sukces) */
+button:not(.secondary):not(.danger):not(.gold):not(.tab-btn),
+.pill-open,
+.ok-note {
+  background-color: #1f5e43;
+  border-color: #2d8a61;
+  color: #dff5ea;
+}
+
+button:not(.secondary):not(.danger):not(.gold):not(.tab-btn):hover:not(:disabled) {
+  background-color: #267352;
+}
+
+/* Delikatny czerwony (zablokowane / usuń / błąd) */
+button.danger,
+.pill-locked,
+.alert-err {
+  background-color: #5e2428;
+  border-color: #9e3f46;
+  color: #f7dbdd;
+}
+
+button.danger:hover:not(:disabled) {
+  background-color: #752d32;
+}
+
+/* Neutralne przyciski pomocnicze */
+button.secondary {
+  background-color: #182230;
+  border-color: #2a3b52;
+  color: #dce6f2;
+}
+
+button.secondary:hover:not(:disabled) {
+  background-color: #202e40;
+}
+
+/* Zakładki */
+.tab-btn.active {
+  background: #1b3b66;
+  border-color: #315d96;
+  color: #ffffff;
+}
+
+/* Pola tekstowe i listy rozwijane */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background: #0e151f;
+  border-color: #26364a;
+  color: #e6edf5;
+}
+
+/* Tabele */
+th {
+  background: #162233;
+  color: #a9bdd4;
+  border-color: #26364a;
+}
+
+td {
+  border-color: #1f2b3a;
+}
   </style>
+  <link rel="stylesheet" href="./styl.css">
 </head>
 <body>
 
@@ -2706,5 +2815,6 @@
   
   
 </script>
+<script src="./typy.js"></script>
 </body>
 </html>
